@@ -108,4 +108,57 @@ This log tracks the prompts and architectural decisions that shaped **Tapza Care
   - Added `src/features/bookings/`, `src/features/prescriptions/`, and `src/features/profile/` (each with separated `*.styles.ts` and `index.ts`), wired `MainTabNavigator` (`@react-navigation/bottom-tabs`) inside `RootNavigator.tsx` (`MainTabs`), and updated `OnboardingScreen.tsx` + `HomeScreen.tsx` + `__tests__/onboarding.test.tsx`.
 - **Rejected / Corrected:**
   - **Used a custom `FloatingTabBar` component instead of styling React Navigation's default `tabBarStyle`:** Ensures exact `borderRadius: 45` concentric pill rounding, `>= 44px` touch targets, `adjustsFontSizeToFit` on longer labels like `Prescriptions`, flat `1px` hairline framing without Android elevation haze, and a smoothly sliding Reanimated active pill background (`translateX` using `Motion.duration.headerCollapse` and `Motion.bezier.standard`) across tabs.
+  - **Refreshed `i18next` resource bundles on HMR in `src/shared/i18n/index.ts`:** Added `addResourceBundle` when `i18n.isInitialized` is already true so newly added keys (`tabs.*`, etc.) update immediately during Fast Refresh.
+- **Verified:** Pending user run of `npx tsc --noEmit`, `npm run lint`, and `npm test`.
+
+---
+
+## 8. Zepto-Inspired Tapza Care Home Screen UI
+
+- **Prompt / Intent:** Build the full Home screen UI matching the provided layout/design specification (parallax teal hero header, overlapping Family Wellness bento grid, healthcare category filter strip, Senior Care promo banner, Quick Actions row, and Available Doctors carousel) while preserving zero-hardcoding `src/theme` tokens, responsive scaling, and bilingual support.
+- **Outcome:**
+  - Extended `src/theme/colors.ts` (`Gradients.heroHeader`, `Gradients.wellnessSection`, translucent overlay tokens) and `src/theme/typography.ts` (`heroSubheading`, `cardTitleCompact`, `actionLabel`, `buttonSm`), plus bilingual English/Hindi copy in `en.ts` and `hi.ts`.
+  - Built 6 modular components with separated `*.styles.ts` files under `src/features/home/components/`: `HomeHeroHeader`, `StickySearchHeader`, `FamilyWellnessSection`, `HomeCategoriesStrip`, `SeniorCarePromo`, `QuickActionsSection`, and `AvailableDoctorsSection`.
+  - Assembled `src/features/home/screens/HomeScreen.tsx` using `Animated.ScrollView` (`useAnimatedScrollHandler` + `interpolate` parallax on the hero backdrop/copy/top bar) paired with `StickySearchHeader`, which glides from inside the hero slot to dock fixed below the status bar with a fading `#075E66` backdrop on scroll, and updated `jest/setup.js` + `__tests__/onboarding.test.tsx`.
+- **Rejected / Corrected:**
+  - **Rejected absolute positioning & hardcoded `390px` widths from raw Figma/CSS export:** Converted all sections to responsive Flexbox + `normalize()` / `normalizeVertical()` / `responsiveText()` layout so cards adapt cleanly across phone and tablet widths without clipping.
+  - **Replaced `Instrument Sans` references in exported CSS with `Typography` (`FontRole`) presets:** Kept all text rendering on bundled `Plus Jakarta Sans` weights to avoid Android font fallback.
+- **Verified:** Pending user run of `npx tsc --noEmit`, `npm run lint`, and `npm test`.
+
+---
+
+## 9. Interactive Offer Strip, Category Chips (`Consult`, `Lab tests`, `Pharmacy`, `Vaccine`), Quick Actions & Bottom Sheets
+
+- **Prompt / Intent:** Add an offer strip below the Senior Care Plan banner, update category chips to `Consult`, `Lab tests`, `Pharmacy`, `Vaccine`, update quick actions to `Book`, `Prescriptions`, `Reminders`, `Family`, and wire real interactive MMKV + `@gorhom/bottom-sheet` flows for every control.
+- **Outcome:**
+  - Added typed MMKV care-data storage (`src/shared/storage/careData.ts`) for bookings, reminders, family members, prescriptions, and `TAPZA20` promo discounts, plus `setPatientName` in `src/shared/storage/mmkv.ts`.
+  - Built `OfferStripBanner`, `CategoryServicesSection`, `QuickBookingSheet`, `RemindersSheet`, and `FamilySheet` (with shared `HomeSheets.styles.ts`), updated `HomeCategoriesStrip` and `QuickActionsSection`, and wrapped `App.tsx` in `BottomSheetModalProvider`.
+  - Connected `BookingsScreen.tsx` and `PrescriptionsScreen.tsx` to live MMKV records with create/cancel/remove controls, added Instrument Serif hero greeting (`Typography.heroGreeting`), and updated `jest/setup.js` + `__tests__/onboarding.test.tsx`.
+- **Rejected / Corrected:**
+  - **Used `BottomSheetModal` + `BottomSheetModalProvider` in `App.tsx` instead of local `<BottomSheet>` inside tab screens:** Ensures sheets render above the absolute-positioned `FloatingTabBar` without clipping or touch overlap.
+  - **Removed full-screen `StyleSheet.absoluteFillObject` wrapper from `StickySearchHeader`:** Prevented Android Fabric view flattening from hiding the sticky search bar and passed explicit `useAnimatedStyle` dependency arrays (`[collapseDistance]`).
+  - **Replaced `enableDynamicSizing` + nested `BottomSheetScrollView` inside `BottomSheetView` with explicit `snapPoints` (`['65%', '90%']` / `['58%', '85%']`) and direct `BottomSheetScrollView`:** Fixed `RemindersSheet`, `FamilySheet`, and the add-prescription sheet not expanding fully or obscuring inputs behind the keyboard.
+- **Verified:** Pending user run of `npx tsc --noEmit`, `npm run lint`, and `npm test`.
+
+---
+
+## 10. Doctors Directory (10 Specialists + Search), Carousel Portraits & Sheet Cleanup
+
+- **Prompt / Intent:** Remove `FamilySheet` (make Family quick action a no-op), remove bottom-sheet triggers from `FamilyWellnessSection` cards, add royalty-free doctor portraits with 3 doctors in the Home carousel, and navigate `See all` to a dedicated `DoctorsScreen` with a searchable 10-doctor list.
+- **Outcome:**
+  - Generated 5 studio doctor portrait images in `src/assets/images/doctors/` (`doctor_1.jpg`–`doctor_5.jpg`) and created `src/features/doctors/` (`data/doctors.ts` with 10 localized Indian specialists, `screens/DoctorsScreen.tsx` + `.styles.ts` with live search bar and `Book` integration, `index.ts`).
+  - Updated `AvailableDoctorsSection.tsx` (+ `.styles.ts`) to display 3 doctors with circular portrait images and navigate `See all` to `Doctors` in `RootNavigator.tsx`.
+  - Removed `FamilySheet.tsx`, disabled `Family` quick action sheet in `HomeScreen.tsx`, and made `FamilyWellnessSection` cards non-interactive (no bottom sheet on tap).
+- **Rejected / Corrected:**
+  - **Generated bundled local portrait assets instead of external placeholder image URLs:** Prevents broken/slow avatars on offline Android emulators while keeping circular portraits crisp across all 10 doctor cards.
+  - **Updated doctor card copy to `Next slot:` and redesigned `OfferStripBanner` as a slim borderless bank-coupon carousel:** Added `Colors.surfaceOffer` / `Colors.surfaceOfferApplied` and `Typography.ticketTitle` / `Typography.ticketSubtitle` tokens, removed card and notch borders, tightened height (`minHeight: 58`), and built lightweight `react-native-svg` Kotak, HDFC, and ICICI bank emblems in `src/assets/svg/BankLogoIcons.tsx` (replacing bundled `.jpg` bank assets).
+  - **Removed side icons beside the Family Wellness title and replaced Lucide icons in bento & Quick Actions cards with multi-tone `react-native-svg` artwork:** Centralized all SVG logos and illustrations under `src/assets/svg/` (`BankLogoIcons.tsx`, `FamilyWellnessIcons.tsx`, `QuickActionIcons.tsx`, `index.ts`) backed by `IconPalette` in `src/theme/colors.ts`, and mocked `react-native-svg` in `jest/setup.js`.
+  - **Added dummy patient address line below greeting in `HomeHeroHeader`:** Added `home.dummyAddress` to `en.ts`/`hi.ts`, placed `MapPin` + address inside `greetingBlock`, and synchronized `TOP_BAR_HEIGHT` in `HomeHeroHeader.styles.ts` so `StickySearchHeader` aligns cleanly over `searchSlotSpacer`.
+  - **Added UI-thread viewport entrance animations across Home sections:** Added `Motion.duration.sectionReveal` and `Motion.reveal` tokens in `src/theme/motion.ts`, created `src/shared/components/ViewportReveal.tsx` using Reanimated `useAnimatedReaction` + `scrollY`/`viewportHeight` (with `useAnimatedReaction` mocked in `jest/setup.js`), and wrapped Home bands below `HomeHeroHeader` in `HomeScreen.tsx`.
+  - **Fixed Reanimated native dependency-array warnings in `StickySearchHeader` and `HomeHeroHeader`:** Moved `collapseDistance` into a `SharedValue` synced via `useEffect` and removed `[collapseDistance]` dependency arrays from `useAnimatedStyle` calls.
+- **Verified:** Pending user run of `npx tsc --noEmit`, `npm run lint`, and `npm test`.
+
+---
+
+<!-- Add new sections below as you build navigation, storage, screens, and features. -->
 

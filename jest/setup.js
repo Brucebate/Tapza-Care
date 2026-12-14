@@ -18,7 +18,7 @@ jest.mock('react-native-worklets', () =>
 
 jest.mock('react-native-reanimated', () => {
   const React = require('react');
-  const { Text, View } = require('react-native');
+  const { ScrollView, Text, View } = require('react-native');
 
   const createEnteringMock = () => {
     const chain = {
@@ -34,6 +34,7 @@ jest.mock('react-native-reanimated', () => {
     default: {
       View,
       Text,
+      ScrollView,
       createAnimatedComponent: Component =>
         React.forwardRef((props, ref) =>
           React.createElement(Component, { ...props, ref }),
@@ -42,6 +43,17 @@ jest.mock('react-native-reanimated', () => {
     },
     useSharedValue: initial => ({ value: initial }),
     useAnimatedStyle: updater => updater(),
+    useAnimatedReaction: (prepare, react) => {
+      const value = prepare();
+      react(value, undefined);
+    },
+    useAnimatedScrollHandler: () => () => {},
+    interpolate: (_value, _inputRange, outputRange) => outputRange[0],
+    Extrapolation: {
+      CLAMP: 'clamp',
+      EXTEND: 'extend',
+      IDENTITY: 'identity',
+    },
     withTiming: toValue => toValue,
     withSpring: toValue => toValue,
     runOnJS: fn => fn,
@@ -58,6 +70,37 @@ jest.mock('react-native-linear-gradient', () => {
   const { View } = require('react-native');
   return function MockLinearGradient(props) {
     return React.createElement(View, props, props.children);
+  };
+});
+
+jest.mock('react-native-svg', () => {
+  const React = require('react');
+  const { View } = require('react-native');
+  const createSvgMock = name =>
+    function MockSvgElement(props) {
+      return React.createElement(
+        View,
+        { ...props, testID: props?.testID || `svg-${name}` },
+        props.children,
+      );
+    };
+
+  return {
+    __esModule: true,
+    default: createSvgMock('Svg'),
+    Svg: createSvgMock('Svg'),
+    Path: createSvgMock('Path'),
+    Circle: createSvgMock('Circle'),
+    Ellipse: createSvgMock('Ellipse'),
+    Rect: createSvgMock('Rect'),
+    Line: createSvgMock('Line'),
+    Polygon: createSvgMock('Polygon'),
+    Polyline: createSvgMock('Polyline'),
+    G: createSvgMock('G'),
+    Defs: createSvgMock('Defs'),
+    LinearGradient: createSvgMock('LinearGradient'),
+    RadialGradient: createSvgMock('RadialGradient'),
+    Stop: createSvgMock('Stop'),
   };
 });
 
@@ -112,5 +155,30 @@ jest.mock('react-native-mmkv', () => {
         getAllKeys: () => Array.from(store.keys()),
       };
     }),
+  };
+});
+
+jest.mock('@gorhom/bottom-sheet', () => {
+  const React = require('react');
+  const { ScrollView, TextInput, View } = require('react-native');
+
+  const BottomSheetModal = React.forwardRef((props, ref) => {
+    React.useImperativeHandle(ref, () => ({
+      present: jest.fn(),
+      dismiss: jest.fn(),
+    }));
+    return React.createElement(View, props, props.children);
+  });
+
+  return {
+    __esModule: true,
+    default: View,
+    BottomSheetModal,
+    BottomSheetModalProvider: ({ children }) =>
+      React.createElement(React.Fragment, null, children),
+    BottomSheetView: View,
+    BottomSheetScrollView: ScrollView,
+    BottomSheetTextInput: TextInput,
+    BottomSheetBackdrop: View,
   };
 });

@@ -16,4 +16,5 @@ export type MainTabParamList = {
 export type RootStackParamList = {
   Onboarding: undefined;
   MainTabs: undefined;
+  Doctors: undefined;
 };

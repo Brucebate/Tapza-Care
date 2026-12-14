@@ -5,6 +5,7 @@
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
 import { BookingsScreen } from '../src/features/bookings';
+import { DOCTORS, DoctorsScreen } from '../src/features/doctors';
 import { HomeScreen } from '../src/features/home';
 import {
   OnboardingScreen,
@@ -15,12 +16,31 @@ import { PrescriptionsScreen } from '../src/features/prescriptions';
 import { ProfileScreen } from '../src/features/profile';
 import i18n, { changeAppLanguage } from '../src/shared/i18n';
 import {
+  addBooking,
+  addPrescription,
+  calculateDiscountedFee,
+  getBookings,
+  getPrescriptions,
+  getReminders,
+  PROMO_CODE,
+  toggleReminderTaken,
+} from '../src/shared/storage/careData';
+import {
   getPatientProfile,
   hasCompletedOnboarding,
   resetOnboarding,
   saveOnboardingProfile,
   storage,
 } from '../src/shared/storage/mmkv';
+
+jest.mock('@react-navigation/native', () => {
+  const actual = jest.requireActual('@react-navigation/native');
+  return {
+    ...actual,
+    useIsFocused: jest.fn(() => true),
+    useFocusEffect: jest.fn(),
+  };
+});
 
 function createMockNavigation() {
   return {
@@ -36,6 +56,7 @@ function createMockNavigation() {
     getId: jest.fn(),
     getParent: jest.fn(() => ({
       reset: jest.fn(),
+      navigate: jest.fn(),
     })),
     getState: jest.fn(),
     setParams: jest.fn(),
@@ -53,7 +74,7 @@ const mockRoute = {
   name: 'Onboarding',
 } as never;
 
-describe('Onboarding persistence, i18n, and main tabs', () => {
+describe('Onboarding persistence, care flows, doctors, and i18n', () => {
   beforeEach(async () => {
     storage.clearAll();
     await changeAppLanguage('en');
@@ -90,7 +111,41 @@ describe('Onboarding persistence, i18n, and main tabs', () => {
     expect(i18n.t('tabs.prescriptions')).toBe('Prescriptions');
   });
 
-  test('renders OnboardingScreen, step components, and all 4 tab screens', async () => {
+  test('provides 10 doctors and manages bookings, promo discounts, reminders, and prescriptions', () => {
+    expect(DOCTORS).toHaveLength(10);
+
+    saveOnboardingProfile({ patientName: 'Rajesh Sharma', language: 'en' });
+
+    expect(calculateDiscountedFee(500, 'labTests', true)).toBe(400);
+    expect(calculateDiscountedFee(500, 'consult', true)).toBe(500);
+
+    addBooking({
+      title: 'Complete Blood Count (CBC)',
+      subtitle: '28 parameters',
+      category: 'labTests',
+      patientName: 'Rajesh Sharma',
+      slot: 'Today 10:30 AM',
+      originalFee: 299,
+      finalFee: 239,
+      promoCodeApplied: PROMO_CODE,
+    });
+    expect(getBookings()).toHaveLength(1);
+    expect(getBookings()[0].promoCodeApplied).toBe(PROMO_CODE);
+
+    const reminders = getReminders();
+    expect(reminders.length).toBeGreaterThan(0);
+    const toggled = toggleReminderTaken(reminders[0].id);
+    expect(toggled[0].takenToday).toBe(true);
+
+    addPrescription({
+      title: 'BP Checkup',
+      doctorName: 'Dr. Ananya Reddy',
+      scheduleNote: '1 tab after breakfast',
+    });
+    expect(getPrescriptions()).toHaveLength(1);
+  });
+
+  test('renders OnboardingScreen, step components, DoctorsScreen, and all 4 tab screens', async () => {
     const navigation = createMockNavigation();
 
     await ReactTestRenderer.act(async () => {
@@ -122,7 +177,12 @@ describe('Onboarding persistence, i18n, and main tabs', () => {
       ReactTestRenderer.create(
         <HomeScreen navigation={navigation} route={mockRoute} />,
       );
-      ReactTestRenderer.create(<BookingsScreen />);
+      ReactTestRenderer.create(
+        <DoctorsScreen navigation={navigation} route={mockRoute} />,
+      );
+      ReactTestRenderer.create(
+        <BookingsScreen navigation={navigation} route={mockRoute} />,
+      );
       ReactTestRenderer.create(<PrescriptionsScreen />);
       ReactTestRenderer.create(
         <ProfileScreen navigation={navigation} route={mockRoute} />,

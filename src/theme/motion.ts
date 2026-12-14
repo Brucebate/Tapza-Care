@@ -7,10 +7,16 @@ export const Motion = {
     toastEnter: 200,
     headerCollapse: 220,
     sheetExpand: 280,
+    sectionReveal: 320,
   },
   delay: {
     none: 0,
     staggerStep: 70,
+  },
+  reveal: {
+    offsetY: 22,
+    initialScale: 0.985,
+    viewportThreshold: 36,
   },
   bezier: {
     standard: [0.2, 0, 0, 1] as const,

@@ -54,24 +54,161 @@ export const en = {
     cta: 'Continue to Tapza Care',
   },
   home: {
-    badge: "Today's care space",
-    greetingPrefix: 'Hello, ',
+    greetingMorning: 'Good Morning, ',
+    greetingAfternoon: 'Good Afternoon, ',
+    greetingEvening: 'Good Evening, ',
     defaultPatientName: 'Friend',
-    subtitle: 'Your daily health and medication companion is ready.',
-    profileCardTitle: 'Daily care summary',
-    languageRowLabel: 'App language',
+    dummyAddress: 'Banjara Hills, Road No. 12, Hyderabad · 500034',
+    profileA11y: 'Open profile',
+    searchPlaceholder: 'Search doctors, lab tests, or medicines',
+    clearSearchA11y: 'Clear search',
+    heroBadge: '24/7 Care Ready',
+    heroTitle: 'Your health deserves the best care',
+    heroSubtitle: 'Same-day doctor visits & home lab tests across Hyderabad.',
+    heroCta: 'Book a visit',
+    wellnessHeading: 'Family Wellness',
+    stealDealTitle: 'Steal Deals',
+    stealDealSubtitle: 'Save 40%',
+    stealDealOldPrice: '₹999',
+    stealDealNewPrice: '₹599',
+    bentoBloodTestsTitle: 'Blood Tests',
+    bentoBloodTestsTag: 'From ₹299',
+    bentoDoctorVisitTitle: 'Doctor Visit',
+    bentoDoctorVisitTag: 'In 30 mins',
+    bentoPharmacyTitle: 'Pharmacy',
+    bentoPharmacyTag: 'Up to 25% off',
+    bentoVaccinesTitle: 'Vaccines',
+    bentoVaccinesTag: 'At home',
+    categories: {
+      consult: 'Consult',
+      labTests: 'Lab tests',
+      pharmacy: 'Pharmacy',
+      vaccine: 'Vaccine',
+    },
+    categorySpotlight: {
+      consultTitle: 'Instant Doctor Consultations',
+      consultSubtitle: 'Same-day video or clinic visits with verified specialists.',
+      labTitle: 'Home Sample Collection',
+      labSubtitle: 'Certified phlebotomists at your doorstep in 60 mins.',
+      pharmacyTitle: 'Express Pharmacy Refill',
+      pharmacySubtitle: 'Genuine medicines delivered directly from local partners.',
+      vaccineTitle: 'At-Home Vaccinations',
+      vaccineSubtitle: 'Safe nurse-administered adult & senior vaccines.',
+      cbcTitle: 'Complete Blood Count (CBC)',
+      cbcSubtitle: '28 parameters · Report in 6 hrs',
+      thyroidTitle: 'Thyroid Profile (T3, T4, TSH)',
+      thyroidSubtitle: 'Fasting not required · Home pickup',
+      hba1cTitle: 'Diabetes HbA1c Check',
+      hba1cSubtitle: '3-month average sugar · Home pickup',
+      fluTitle: 'Adult Influenza Vaccine',
+      fluSubtitle: 'Nurse visit included · Cold-chain verified',
+      pneumoTitle: 'Senior Pneumococcal Shot',
+      pneumoSubtitle: 'Recommended for 60+ · Home visit',
+      pharmacyCardTitle: 'Upload prescription for refill',
+      pharmacyCardSubtitle: 'Sync morning & night medicines in one tap.',
+      openPrescriptions: 'Open Prescriptions',
+      bookNow: 'Book',
+    },
+    promoEyebrow: 'SENIOR CARE PLAN',
+    promoTitle: 'Dedicated care for parents',
+    promoDescription: 'Monthly checkups & medicine refills managed for you.',
+    promoCta: 'Explore',
+    offerStrip: {
+      labTitle: 'Get 20% off up to ₹200 with Kotak Bank cards',
+      labSubtitle: 'Valid on lab tests above ₹799 · TAPZA20',
+      consultTitle: 'Flat ₹150 off with HDFC Bank Credit Cards',
+      consultSubtitle: 'Valid on doctor visits above ₹699',
+      pharmacyTitle: 'Save 15% up to ₹250 with ICICI Bank UPI & Cards',
+      pharmacySubtitle: 'Valid on medicine refills above ₹999',
+      appliedNote: 'TAPZA20 applied ✓ · Tap to remove',
+    },
+    quickActionsTitle: 'Quick actions',
+    quickActions: {
+      book: 'Book',
+      prescriptions: 'Prescriptions',
+      reminders: 'Reminders',
+      family: 'Family',
+    },
+    doctorsTitle: 'Available Doctors',
+    seeAll: 'See all',
+    bookCta: 'Book',
+    doctors: {
+      ananyaName: 'Dr. Ananya Reddy',
+      ananyaSpecialty: 'General Physician',
+      ananyaMeta: 'Fee: ₹500 · Next: Today 10:30 AM',
+      ananyaLanguages: 'English, Telugu, Hindi',
+      rahulName: 'Dr. Rahul Sharma',
+      rahulSpecialty: 'Cardiologist',
+      rahulMeta: 'Fee: ₹900 · Next: Today 4:00 PM',
+      rahulLanguages: 'English, Hindi',
+    },
+    sheets: {
+      bookingTitle: 'Confirm care booking',
+      bookingSubtitle: 'Select a convenient slot and confirm for {{name}}.',
+      serviceTypeLabel: 'Care option',
+      slotLabel: 'Preferred slot',
+      slots: {
+        morning: 'Today 10:30 AM',
+        evening: 'Today 4:00 PM',
+        tomorrow: 'Tomorrow 9:00 AM',
+      },
+      patientLabel: 'Booking for',
+      promoAppliedNote: 'TAPZA20 applied (20% off lab test)',
+      totalLabel: 'Payable fee',
+      confirmBookingCta: 'Confirm booking',
+      remindersTitle: 'Daily medicine reminders',
+      remindersSubtitle: 'Tap a dose to mark as taken or add a new medicine.',
+      medicinePlaceholder: 'Medicine name (e.g., Vitamin D3)',
+      addReminderCta: 'Add',
+      takenBadge: 'Taken at {{time}}',
+      markTaken: 'Mark as taken',
+      slotsShort: {
+        morning: 'Morning',
+        afternoon: 'Afternoon',
+        night: 'Night',
+      },
+      familyTitle: 'Family care profiles',
+      familySubtitle: 'Switch active patient or add a family member.',
+      familyPlaceholder: 'Member name (e.g., Meera Sharma)',
+      addMemberCta: 'Add member',
+      activeBadge: 'Active',
+      relations: {
+        self: 'Self',
+        parent: 'Parent',
+        spouse: 'Spouse',
+        child: 'Child',
+      },
+      prescriptionTitle: 'Add prescription',
+      prescriptionSubtitle: 'Save doctor notes & dosage schedule locally.',
+      rxTitlePlaceholder: 'Prescription title (e.g., BP Checkup)',
+      rxDoctorPlaceholder: 'Doctor name (e.g., Dr. Ananya Reddy)',
+      rxSchedulePlaceholder: 'Dosage note (e.g., 1 tab after breakfast)',
+      saveRxCta: 'Save prescription',
+    },
     languageValueEn: 'English',
     languageValueHi: 'हिन्दी (Hindi)',
-    switchLanguageButton: 'Switch to हिन्दी',
-    editProfileButton: 'Edit onboarding',
   },
   bookings: {
     badge: 'Care appointments',
     title: 'Your bookings',
-    subtitle: 'Upcoming doctor consultations and lab visits appear here.',
+    subtitle: 'Upcoming doctor consultations, lab tests, and home visits.',
     emptyTitle: 'No bookings yet',
     emptyDescription:
-      'When you schedule a clinic visit or home sample pickup, your booking details will stay organized here.',
+      'Tap Book on Home or choose a service to schedule a visit in seconds.',
+    bookVisitCta: 'Book a visit',
+    cancelCta: 'Cancel',
+    forPatient: 'For {{name}}',
+    promoTag: 'TAPZA20 saved',
+  },
+  doctorsScreen: {
+    title: 'All Doctors',
+    subtitle: '{{count}} specialists available today',
+    searchPlaceholder: 'Search by doctor, specialty, or clinic',
+    clearSearchA11y: 'Clear doctor search',
+    emptyTitle: 'No matching doctors found',
+    emptySubtitle: 'Try searching another specialty or doctor name.',
+    experienceLabel: '{{years}} yrs exp',
+    feeSlot: 'Fee: ₹{{fee}} · Next slot: {{slot}}',
   },
   prescriptions: {
     badge: 'Digital records',
@@ -79,7 +216,9 @@ export const en = {
     subtitle: 'View doctor notes, active medicines, and dosage schedules.',
     emptyTitle: 'No prescriptions added',
     emptyDescription:
-      'Upload or save a prescription to keep morning, afternoon, and night medicine reminders in sync.',
+      'Save a prescription to keep morning, afternoon, and night reminders in sync.',
+    addRxCta: 'Add prescription',
+    removeCta: 'Remove',
   },
   profile: {
     badge: 'Patient account',
@@ -143,16 +282,139 @@ export type TranslationSchema = {
     cta: string;
   };
   home: {
-    badge: string;
-    greetingPrefix: string;
+    greetingMorning: string;
+    greetingAfternoon: string;
+    greetingEvening: string;
     defaultPatientName: string;
-    subtitle: string;
-    profileCardTitle: string;
-    languageRowLabel: string;
+    dummyAddress: string;
+    profileA11y: string;
+    searchPlaceholder: string;
+    clearSearchA11y: string;
+    heroBadge: string;
+    heroTitle: string;
+    heroSubtitle: string;
+    heroCta: string;
+    wellnessHeading: string;
+    stealDealTitle: string;
+    stealDealSubtitle: string;
+    stealDealOldPrice: string;
+    stealDealNewPrice: string;
+    bentoBloodTestsTitle: string;
+    bentoBloodTestsTag: string;
+    bentoDoctorVisitTitle: string;
+    bentoDoctorVisitTag: string;
+    bentoPharmacyTitle: string;
+    bentoPharmacyTag: string;
+    bentoVaccinesTitle: string;
+    bentoVaccinesTag: string;
+    categories: {
+      consult: string;
+      labTests: string;
+      pharmacy: string;
+      vaccine: string;
+    };
+    categorySpotlight: {
+      consultTitle: string;
+      consultSubtitle: string;
+      labTitle: string;
+      labSubtitle: string;
+      pharmacyTitle: string;
+      pharmacySubtitle: string;
+      vaccineTitle: string;
+      vaccineSubtitle: string;
+      cbcTitle: string;
+      cbcSubtitle: string;
+      thyroidTitle: string;
+      thyroidSubtitle: string;
+      hba1cTitle: string;
+      hba1cSubtitle: string;
+      fluTitle: string;
+      fluSubtitle: string;
+      pneumoTitle: string;
+      pneumoSubtitle: string;
+      pharmacyCardTitle: string;
+      pharmacyCardSubtitle: string;
+      openPrescriptions: string;
+      bookNow: string;
+    };
+    promoEyebrow: string;
+    promoTitle: string;
+    promoDescription: string;
+    promoCta: string;
+    offerStrip: {
+      labTitle: string;
+      labSubtitle: string;
+      consultTitle: string;
+      consultSubtitle: string;
+      pharmacyTitle: string;
+      pharmacySubtitle: string;
+      appliedNote: string;
+    };
+    quickActionsTitle: string;
+    quickActions: {
+      book: string;
+      prescriptions: string;
+      reminders: string;
+      family: string;
+    };
+    doctorsTitle: string;
+    seeAll: string;
+    bookCta: string;
+    doctors: {
+      ananyaName: string;
+      ananyaSpecialty: string;
+      ananyaMeta: string;
+      ananyaLanguages: string;
+      rahulName: string;
+      rahulSpecialty: string;
+      rahulMeta: string;
+      rahulLanguages: string;
+    };
+    sheets: {
+      bookingTitle: string;
+      bookingSubtitle: string;
+      serviceTypeLabel: string;
+      slotLabel: string;
+      slots: {
+        morning: string;
+        evening: string;
+        tomorrow: string;
+      };
+      patientLabel: string;
+      promoAppliedNote: string;
+      totalLabel: string;
+      confirmBookingCta: string;
+      remindersTitle: string;
+      remindersSubtitle: string;
+      medicinePlaceholder: string;
+      addReminderCta: string;
+      takenBadge: string;
+      markTaken: string;
+      slotsShort: {
+        morning: string;
+        afternoon: string;
+        night: string;
+      };
+      familyTitle: string;
+      familySubtitle: string;
+      familyPlaceholder: string;
+      addMemberCta: string;
+      activeBadge: string;
+      relations: {
+        self: string;
+        parent: string;
+        spouse: string;
+        child: string;
+      };
+      prescriptionTitle: string;
+      prescriptionSubtitle: string;
+      rxTitlePlaceholder: string;
+      rxDoctorPlaceholder: string;
+      rxSchedulePlaceholder: string;
+      saveRxCta: string;
+    };
     languageValueEn: string;
     languageValueHi: string;
-    switchLanguageButton: string;
-    editProfileButton: string;
   };
   bookings: {
     badge: string;
@@ -160,6 +422,20 @@ export type TranslationSchema = {
     subtitle: string;
     emptyTitle: string;
     emptyDescription: string;
+    bookVisitCta: string;
+    cancelCta: string;
+    forPatient: string;
+    promoTag: string;
+  };
+  doctorsScreen: {
+    title: string;
+    subtitle: string;
+    searchPlaceholder: string;
+    clearSearchA11y: string;
+    emptyTitle: string;
+    emptySubtitle: string;
+    experienceLabel: string;
+    feeSlot: string;
   };
   prescriptions: {
     badge: string;
@@ -167,6 +443,8 @@ export type TranslationSchema = {
     subtitle: string;
     emptyTitle: string;
     emptyDescription: string;
+    addRxCta: string;
+    removeCta: string;
   };
   profile: {
     badge: string;

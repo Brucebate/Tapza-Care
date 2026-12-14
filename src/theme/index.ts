@@ -1,4 +1,4 @@
-export { Colors, Gradients, Palette, getThemeColors } from './colors';
+export { Colors, Gradients, IconPalette, Palette, getThemeColors } from './colors';
 export type { AppThemeMode, ThemeColors } from './colors';
 
 export { FontFamily, FontRole } from './fonts';

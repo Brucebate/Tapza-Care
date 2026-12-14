@@ -1,6 +1,7 @@
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import BootSplash from 'react-native-bootsplash';
+import { DoctorsScreen } from '../features/doctors';
 import { OnboardingScreen } from '../features/onboarding';
 import { hasCompletedOnboarding } from '../shared/storage/mmkv';
 import type { RootStackParamList } from '../shared/types/navigation';
@@ -35,6 +36,7 @@ export function RootNavigator() {
       >
         <Stack.Screen name="Onboarding" component={OnboardingScreen} />
         <Stack.Screen name="MainTabs" component={MainTabNavigator} />
+        <Stack.Screen name="Doctors" component={DoctorsScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );

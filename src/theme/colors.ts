@@ -9,6 +9,8 @@ export const Palette = {
   mintSecondary: '#DDF5EF',
   mintSurface: '#EFF9F6',
   aquaSurface: '#E6F4F5',
+  offerSurface: '#EDF5FC',
+  offerAppliedSurface: '#E6F5EE',
 
   // Neutrals & Surfaces
   white: '#FFFFFF',
@@ -37,6 +39,13 @@ export const Palette = {
   warningSoft: '#FEF3E2',
   error: '#C84545',
   errorSoft: '#FDECEC',
+
+  // Hero & Translucent Overlays
+  heroDeep: '#05464C',
+  overlayWhite15: 'rgba(255, 255, 255, 0.14)',
+  overlayWhite50: 'rgba(255, 255, 255, 0.5)',
+  overlayWhite90: 'rgba(255, 255, 255, 0.9)',
+  overlayWhite95: 'rgba(255, 255, 255, 0.95)',
 } as const;
 
 export interface ThemeColors {
@@ -53,6 +62,8 @@ export interface ThemeColors {
   onSurfaceMint: string;
   surfaceAqua: string;
   onSurfaceAqua: string;
+  surfaceOffer: string;
+  surfaceOfferApplied: string;
   surfaceSubtle: string;
   textPrimary: string;
   textSecondary: string;
@@ -76,6 +87,10 @@ export interface ThemeColors {
   border: string;
   borderStrong: string;
   outline: string;
+  overlayWhite15: string;
+  overlayWhite50: string;
+  overlayWhite90: string;
+  overlayWhite95: string;
 }
 
 export const Colors: ThemeColors = {
@@ -92,6 +107,8 @@ export const Colors: ThemeColors = {
   onSurfaceMint: Palette.inkPrimary,
   surfaceAqua: Palette.aquaSurface,
   onSurfaceAqua: Palette.inkPrimary,
+  surfaceOffer: Palette.offerSurface,
+  surfaceOfferApplied: Palette.offerAppliedSurface,
   surfaceSubtle: Palette.surfaceSubtle,
   textPrimary: Palette.inkPrimary,
   textSecondary: Palette.inkSecondary,
@@ -115,6 +132,10 @@ export const Colors: ThemeColors = {
   border: Palette.borderSubtle,
   borderStrong: Palette.borderStrong,
   outline: Palette.inkSecondary,
+  overlayWhite15: Palette.overlayWhite15,
+  overlayWhite50: Palette.overlayWhite50,
+  overlayWhite90: Palette.overlayWhite90,
+  overlayWhite95: Palette.overlayWhite95,
 };
 
 export type AppThemeMode = 'normal' | 'festival';
@@ -123,11 +144,72 @@ export const Gradients: {
   primaryAction: string[];
   disabledAction: string[];
   heroAura: string[];
+  heroHeader: string[];
+  wellnessSection: string[];
 } = {
   primaryAction: [Palette.tealPrimary, Palette.tealDark],
   disabledAction: [Palette.borderStrong, Palette.borderStrong],
   heroAura: [Palette.mintSurface, Palette.aquaSurface, Palette.canvas],
+  heroHeader: [Palette.tealDark, Palette.tealPrimary, Palette.heroDeep],
+  wellnessSection: [Palette.aquaSurface, Palette.mintSurface, Palette.canvas],
 };
+
+/**
+ * Multi-tone color tokens used inside custom `react-native-svg` illustrations.
+ */
+export const IconPalette = {
+  white: Palette.white,
+  highlightSoft: 'rgba(255, 255, 255, 0.45)',
+  highlightCrisp: 'rgba(255, 255, 255, 0.75)',
+  shadowSoft: 'rgba(23, 43, 43, 0.12)',
+
+  // Blood Tests (crimson drop)
+  bloodLight: '#FF5A5F',
+  bloodMid: '#E52534',
+  bloodDeep: '#9E0B1C',
+  bloodBg: '#FDECEE',
+
+  // Steal Deals (coral & gold badge)
+  dealGold: '#FFCA3A',
+  dealOrange: '#FF7B29',
+  dealCoral: '#F24738',
+  dealBg: '#FFF4E2',
+
+  // Doctor Visit (teal & navy stethoscope + red heart)
+  scopeTeal: '#087F8C',
+  scopeTealDark: '#054E56',
+  scopeNavy: '#1D3557',
+  scopeSilver: '#DCE7EA',
+  scopeGold: '#F2B45B',
+  scopeHeart: '#E63946',
+  scopeBg: '#E7F6F8',
+
+  // Pharmacy (coral/teal capsule + sunny amber tablet)
+  pillCoral: '#FF5E57',
+  pillCoralDark: '#D93832',
+  pillTeal: '#087F8C',
+  pillTealDark: '#065D67',
+  tabletGold: '#F7B731',
+  tabletGoldRim: '#D99316',
+  pillBg: '#FFF1F0',
+
+  // Vaccines (emerald fluid + sky barrel + steel needle)
+  syringeGlass: '#D7EEF9',
+  syringeRim: '#3C8DAD',
+  vaccineEmerald: '#23A46E',
+  vaccineEmeraldDeep: '#15704A',
+  needleSteel: '#7B8F9A',
+  plungerTeal: '#087F8C',
+  vaccineBg: '#E8F7F0',
+
+  // Bank Offer SVG Brand Tokens
+  kotakRed: '#ED1C24',
+  kotakNavy: '#003366',
+  hdfcRed: '#ED232A',
+  hdfcBlue: '#004C8F',
+  iciciOrange: '#F37021',
+  iciciMaroon: '#9B1C1F',
+} as const;
 
 export function getThemeColors(mode: AppThemeMode = 'normal'): ThemeColors {
   if (mode === 'festival') {

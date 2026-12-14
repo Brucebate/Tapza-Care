@@ -52,10 +52,37 @@ export const Typography = {
     lineHeight: 28,
     letterSpacing: -0.1,
   },
+  heroSubheading: {
+    fontFamily: FontRole.headingBold,
+    fontSize: 20,
+    lineHeight: 25,
+    letterSpacing: -0.1,
+  },
+  heroGreeting: {
+    fontFamily: FontRole.editorialRegular,
+    fontSize: 26,
+    lineHeight: 30,
+    letterSpacing: -0.2,
+  },
   cardTitle: {
     fontFamily: FontRole.headingSemiBold,
     fontSize: 17,
     lineHeight: 24,
+  },
+  cardTitleCompact: {
+    fontFamily: FontRole.headingSemiBold,
+    fontSize: 14,
+    lineHeight: 18,
+  },
+  ticketTitle: {
+    fontFamily: FontRole.headingBold,
+    fontSize: 13,
+    lineHeight: 17,
+  },
+  ticketSubtitle: {
+    fontFamily: FontRole.bodyRegular,
+    fontSize: 12,
+    lineHeight: 16,
   },
   bodyLg: {
     fontFamily: FontRole.bodyRegular,
@@ -82,6 +109,11 @@ export const Typography = {
     fontSize: 13,
     lineHeight: 18,
   },
+  actionLabel: {
+    fontFamily: FontRole.bodySemiBold,
+    fontSize: 13,
+    lineHeight: 16,
+  },
   tabLabel: {
     fontFamily: FontRole.bodySemiBold,
     fontSize: 11,
@@ -90,6 +122,11 @@ export const Typography = {
   button: {
     fontFamily: FontRole.headingSemiBold,
     fontSize: 16,
+    lineHeight: 20,
+  },
+  buttonSm: {
+    fontFamily: FontRole.bodyMedium,
+    fontSize: 14,
     lineHeight: 20,
   },
   mono: {

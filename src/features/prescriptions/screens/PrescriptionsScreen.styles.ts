@@ -15,7 +15,7 @@ export const styles = StyleSheet.create({
     paddingHorizontal: normalize(Spacing.pageMargin),
   },
   header: {
-    marginBottom: normalizeVertical(Spacing.section),
+    marginBottom: normalizeVertical(Spacing.lg),
   },
   badge: {
     alignSelf: 'flex-start',
@@ -43,6 +43,51 @@ export const styles = StyleSheet.create({
     ...responsiveText(Typography.body),
     color: Colors.textSecondary,
   },
+  addWrapper: {
+    marginBottom: normalizeVertical(Spacing.lg),
+  },
+  listContent: {
+    gap: normalizeVertical(Spacing.md),
+  },
+  rxCard: {
+    backgroundColor: Colors.surface,
+    borderRadius: normalize(Radii.md),
+    padding: normalize(Spacing.lg),
+    gap: normalizeVertical(Spacing.xs),
+    ...Shadows.card,
+  },
+  rxHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: normalize(Spacing.sm),
+  },
+  rxTitle: {
+    flex: 1,
+    ...responsiveText(Typography.cardTitle),
+    color: Colors.textPrimary,
+  },
+  rxDoctor: {
+    ...responsiveText(Typography.caption),
+    color: Colors.primaryDark,
+  },
+  rxSchedule: {
+    ...responsiveText(Typography.body),
+    color: Colors.textSecondary,
+  },
+  removeButton: {
+    minHeight: Math.max(44, normalizeVertical(44)),
+    paddingHorizontal: normalize(Spacing.md),
+    borderRadius: normalize(Radii.default),
+    backgroundColor: Colors.surfaceSubtle,
+    alignSelf: 'flex-start',
+    justifyContent: 'center',
+    marginTop: normalizeVertical(Spacing.xs),
+  },
+  removeButtonText: {
+    ...responsiveText(Typography.label),
+    color: Colors.textSecondary,
+  },
   emptyCard: {
     backgroundColor: Colors.surface,
     borderRadius: normalize(Radii.md),
@@ -68,5 +113,8 @@ export const styles = StyleSheet.create({
     ...responsiveText(Typography.body),
     color: Colors.textSecondary,
     textAlign: 'center',
+  },
+  pressed: {
+    opacity: 0.78,
   },
 });

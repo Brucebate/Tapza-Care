@@ -30,6 +30,10 @@ export function getPatientName(): string {
   return storage.getString(StorageKeys.patientName) ?? '';
 }
 
+export function setPatientName(name: string): void {
+  storage.set(StorageKeys.patientName, name.trim());
+}
+
 export function hasCompletedOnboarding(): boolean {
   return storage.getBoolean(StorageKeys.hasCompletedOnboarding) ?? false;
 }
