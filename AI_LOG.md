@@ -209,5 +209,20 @@ This log tracks the prompts and architectural decisions that shaped **Tapza Care
 
 ---
 
+---
+
+## 14. Double-Buzz Haptic Feedback on Confirmed Booking / Payment
+
+- **Prompt / Intent:** Add double-buzz haptic feedback when a booking/payment succeeds, using React Native's built-in `Vibration` + Android `VIBRATE` permission, firing once on `confirmed` reconciliation.
+- **Outcome:**
+  - Added `<uses-permission android:name="android.permission.VIBRATE" />` to `android/app/src/main/AndroidManifest.xml`.
+  - Created `src/shared/utils/haptics.ts` (`triggerDoubleBuzzSuccess`) using `[0, 45, 75, 65]` double-buzz rhythm on Android and two 110ms-spaced `Vibration.vibrate()` pulses on iOS.
+  - Wired `QuickBookingSheet.tsx` with `buzzedBookingIdRef` so double-buzz triggers once when `confirmedBooking.status` reaches `'confirmed'` (and after successful **Retry sync**, never on `sync_failed`), and added a `Vibration.vibrate` spy assertion in `__tests__/booking.test.tsx`.
+- **Rejected / Corrected:**
+  - **Built-in `Vibration` instead of installing `react-native-haptic-feedback`:** Avoids extra native pod/package overhead while delivering a crisp double-buzz cadence across Android and iOS.
+- **Verified:** Pending user run of `npx tsc --noEmit`, `npm run lint`, `npm test`, and `npm run android` rebuild for the `VIBRATE` manifest permission.
+
+---
+
 <!-- Add new sections below as you build navigation, storage, screens, and features. -->
 

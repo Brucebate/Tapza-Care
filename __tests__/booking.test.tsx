@@ -4,6 +4,7 @@
 
 import type { BottomSheetModal } from '@gorhom/bottom-sheet';
 import React from 'react';
+import { Vibration } from 'react-native';
 import ReactTestRenderer from 'react-test-renderer';
 import '../src/shared/i18n';
 import { BookingsScreen } from '../src/features/bookings';
@@ -225,6 +226,10 @@ describe('Doctor Visit navigation & Booking flow', () => {
       tree.root.findByProps({ testID: 'booking-slots-grid' }),
     ).toBeTruthy();
 
+    const vibrateSpy = jest
+      .spyOn(Vibration, 'vibrate')
+      .mockImplementation(() => {});
+
     await ReactTestRenderer.act(async () => {
       tree.root.findByProps({ testID: 'confirm-booking-btn' }).props.onPress();
     });
@@ -234,6 +239,7 @@ describe('Doctor Visit navigation & Booking flow', () => {
     expect(
       tree.root.findByProps({ testID: 'booking-sync-pending' }),
     ).toBeTruthy();
+    expect(vibrateSpy).not.toHaveBeenCalled();
 
     await ReactTestRenderer.act(async () => {
       jest.advanceTimersByTime(800);
@@ -241,6 +247,8 @@ describe('Doctor Visit navigation & Booking flow', () => {
     expect(
       tree.root.findByProps({ testID: 'booking-sync-confirmed' }),
     ).toBeTruthy();
+    expect(vibrateSpy).toHaveBeenCalled();
+    vibrateSpy.mockRestore();
   });
 
   test('AvailableDoctorsSection optimistically updates UI when a doctor is booked and resets on cancellation', async () => {

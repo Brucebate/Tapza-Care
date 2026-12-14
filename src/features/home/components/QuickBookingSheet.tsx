@@ -39,6 +39,7 @@ import {
   subscribeBookings,
 } from '../../../shared/storage/careData';
 import type { AppLanguage } from '../../../shared/types/navigation';
+import { triggerDoubleBuzzSuccess } from '../../../shared/utils/haptics';
 import { normalize, normalizeVertical } from '../../../shared/utils/responsive';
 import { Colors, Radii, Spacing } from '../../../theme';
 import { useBookings } from '../../bookings/hooks/useBookings';
@@ -171,6 +172,7 @@ export function QuickBookingSheet({
   const latestRequestId = useRef(0);
   const latestDoctorsRequestId = useRef(0);
   const confirmedBookingIdRef = useRef<string | null>(null);
+  const buzzedBookingIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     const requestRef = latestRequestId;
@@ -283,6 +285,7 @@ export function QuickBookingSheet({
     setSelectedDateIndex(0);
     setConfirmedBooking(null);
     confirmedBookingIdRef.current = null;
+    buzzedBookingIdRef.current = null;
   }, [initialService, defaultDoctor, lang]);
 
   useEffect(() => {
@@ -329,6 +332,16 @@ export function QuickBookingSheet({
     });
     return unsubscribe;
   }, []);
+
+  useEffect(() => {
+    if (
+      confirmedBooking?.status === 'confirmed' &&
+      buzzedBookingIdRef.current !== confirmedBooking.id
+    ) {
+      buzzedBookingIdRef.current = confirmedBooking.id;
+      triggerDoubleBuzzSuccess();
+    }
+  }, [confirmedBooking?.id, confirmedBooking?.status]);
 
   const finalFee = calculateDiscountedFee(
     selectedService.fee,
@@ -435,6 +448,7 @@ export function QuickBookingSheet({
     setPhase('select');
     setConfirmedBooking(null);
     confirmedBookingIdRef.current = null;
+    buzzedBookingIdRef.current = null;
   };
 
   const handleViewBookings = () => {
