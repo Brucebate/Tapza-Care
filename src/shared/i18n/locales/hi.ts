@@ -288,4 +288,24 @@ export const hi: TranslationSchema = {
     switchLanguageButton: 'Switch to English',
     editOnboardingButton: 'नाम और ऑनबोर्डिंग बदलें',
   },
+  resilience: {
+    cachedBanner: 'सहेजा गया अंतिम लेआउट दिख रहा है · नया कॉन्फ़िग लोड नहीं हुआ',
+    fallbackBanner: 'ऑफ़लाइन डिफ़ॉल्ट लेआउट सक्रिय · कॉन्फ़िग लोड नहीं हुआ',
+    retryCta: 'पुनः प्रयास करें',
+    doctorsErrorTitle: 'डॉक्टर सूची लोड नहीं हो सकी',
+    doctorsErrorSubtitle: 'कृपया नेटवर्क या सिमुलेशन सेटिंग जांचें और पुनः प्रयास करें।',
+    doctorsEmptyTitle: 'अभी कोई डॉक्टर उपलब्ध नहीं है',
+    doctorsEmptySubtitle:
+      'आप लैब टेस्ट बुक कर सकते हैं, नुस्खे देख सकते हैं या सूची फिर लोड कर सकते हैं।',
+    reloadDoctorsCta: 'डॉक्टर फिर लोड करें',
+    simSectionTitle: 'मॉक नेटवर्क और रेज़िलिएंस कंट्रोल',
+    simSectionSubtitle:
+      'धीमा नेटवर्क स्केलेटन, विफल कॉन्फ़िग फेच और खाली सूची यहाँ से टेस्ट करें।',
+    simSlowLabel: 'धीमा नेटवर्क (2.2s विलंब)',
+    simFailLabel: 'कॉन्फ़िग व API फेच विफल करें',
+    simEmptyDoctorsLabel: 'खाली डॉक्टर सूची दिखाएं',
+    simClearCacheCta: 'कैश्ड कॉन्फ़िग साफ़ करें',
+    simCacheCleared: 'कैश साफ़ हो गया · स्केलेटन देखने के लिए होम खोलें',
+    simResetCta: 'स्विच रीसेट करें',
+  },
 };

@@ -8,6 +8,7 @@ export const Motion = {
     headerCollapse: 220,
     sheetExpand: 280,
     sectionReveal: 320,
+    skeletonPulse: 750,
   },
   delay: {
     none: 0,

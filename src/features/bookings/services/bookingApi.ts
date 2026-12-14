@@ -1,4 +1,9 @@
 import {
+  getSimulatedDelayMs,
+  shouldSimulateFailure,
+  simulateNetworkDelay,
+} from '../../../shared/services/mockNetworkConfig';
+import {
   addOptimisticBooking,
   type BookingCategory,
   type CareBooking,
@@ -67,8 +72,6 @@ const MONTHS_HI = [
   'दिसं',
 ] as const;
 
-const SLOT_FETCH_LATENCY_MS = 320;
-const RECONCILE_LATENCY_MS = 750;
 const EMPTY_DAY_OFFSET = 3;
 const TRANSIENT_ERROR_DAY_OFFSET = 5;
 
@@ -281,10 +284,10 @@ export async function fetchAvailableSlots(params: {
   offsetDays: number;
   forceError?: boolean;
 }): Promise<SlotOption[]> {
-  await new Promise<void>(resolve => setTimeout(resolve, SLOT_FETCH_LATENCY_MS));
+  await simulateNetworkDelay('slots');
 
   const requestKey = `${params.doctorId ?? params.serviceTitle}::${params.dateISO}`;
-  if (params.forceError) {
+  if (params.forceError || shouldSimulateFailure()) {
     throw new Error('SLOT_FETCH_ERROR');
   }
 
@@ -328,7 +331,7 @@ export function submitBookingOptimistic(
 
   const reconcilePromise = new Promise<CareBooking | undefined>(resolve => {
     setTimeout(() => {
-      if (options?.simulateServerFailure) {
+      if (options?.simulateServerFailure || shouldSimulateFailure()) {
         const updatedList = updateBookingStatus(booking.id, {
           status: 'sync_failed',
           syncError: 'BOOKING_SYNC_FAILED',
@@ -343,7 +346,7 @@ export function submitBookingOptimistic(
         syncError: undefined,
       });
       resolve(updatedList.find(item => item.id === booking.id));
-    }, RECONCILE_LATENCY_MS);
+    }, getSimulatedDelayMs('sync'));
   });
 
   return {
@@ -364,9 +367,9 @@ export async function retryBookingSync(
     syncError: undefined,
   });
 
-  await new Promise<void>(resolve => setTimeout(resolve, RECONCILE_LATENCY_MS));
+  await simulateNetworkDelay('sync');
 
-  if (options?.simulateServerFailure) {
+  if (options?.simulateServerFailure || shouldSimulateFailure()) {
     const failedList = updateBookingStatus(bookingId, {
       status: 'sync_failed',
       syncError: 'BOOKING_SYNC_FAILED',

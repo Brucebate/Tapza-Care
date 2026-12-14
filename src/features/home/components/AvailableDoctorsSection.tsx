@@ -1,36 +1,45 @@
-import { CheckCircle2, Clock } from 'lucide-react-native';
+import { AlertCircle, CheckCircle2, Clock, RefreshCw } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { Image, Pressable, ScrollView, Text, View } from 'react-native';
+import { SkeletonBox } from '../../../shared/components/SkeletonBox';
 import type { AppLanguage } from '../../../shared/types/navigation';
-import { normalize } from '../../../shared/utils/responsive';
-import { Colors } from '../../../theme';
+import { normalize, normalizeVertical } from '../../../shared/utils/responsive';
+import { Colors, Radii } from '../../../theme';
 import { useBookings } from '../../bookings/hooks/useBookings';
-import { DOCTORS, getDoctorField } from '../../doctors';
+import { DOCTORS, type DoctorProfile, getDoctorField } from '../../doctors';
 import { styles } from './AvailableDoctorsSection.styles';
 import type { ServiceSelectionPayload } from './CategoryServicesSection';
 
-const CAROUSEL_DOCTORS = DOCTORS.slice(0, 3);
-
 interface AvailableDoctorsSectionProps {
+  doctors?: readonly DoctorProfile[];
+  loading?: boolean;
+  error?: boolean;
   searchQuery: string;
   onPressSeeAll: () => void;
   onPressBookDoctor: (doctor: ServiceSelectionPayload) => void;
+  onRetryDoctors?: () => void;
 }
 
 /**
- * Horizontal carousel of 3 available doctors with portraits, fees, next slot, and Book CTA.
+ * Horizontal carousel of up to 3 available doctors with portraits, fees, next slot,
+ * Book/Booked CTA, and resilient loading/error/empty states.
  */
 export function AvailableDoctorsSection({
+  doctors = DOCTORS,
+  loading = false,
+  error = false,
   searchQuery,
   onPressSeeAll,
   onPressBookDoctor,
+  onRetryDoctors,
 }: AvailableDoctorsSectionProps) {
   const { t, i18n } = useTranslation();
   const { findDoctorBooking } = useBookings();
   const lang: AppLanguage = i18n.language === 'hi' ? 'hi' : 'en';
   const normalizedQuery = searchQuery.trim().toLowerCase();
+  const carouselDoctors = doctors.slice(0, 3);
 
-  const visibleDoctors = CAROUSEL_DOCTORS.filter(doc => {
+  const visibleDoctors = carouselDoctors.filter(doc => {
     if (!normalizedQuery) {
       return true;
     }
@@ -40,25 +49,108 @@ export function AvailableDoctorsSection({
   });
 
   const doctorsToRender =
-    visibleDoctors.length > 0 ? visibleDoctors : CAROUSEL_DOCTORS;
+    visibleDoctors.length > 0 ? visibleDoctors : carouselDoctors;
 
-  return (
-    <View style={styles.section}>
-      <View style={styles.headerRow}>
-        <Text style={styles.heading}>{t('home.doctorsTitle')}</Text>
-        <Pressable
-          testID="doctors-see-all-btn"
-          accessibilityRole="button"
-          onPress={onPressSeeAll}
-          style={({ pressed }) => [
-            styles.seeAllButton,
-            pressed && styles.pressed,
-          ]}
+  const renderContent = () => {
+    if (loading) {
+      return (
+        <ScrollView
+          horizontal
+          testID="home-doctors-skeleton"
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.scrollContent}
         >
-          <Text style={styles.seeAllText}>{t('home.seeAll')}</Text>
-        </Pressable>
-      </View>
+          {[1, 2].map(item => (
+            <View key={item} style={styles.doctorCard}>
+              <View style={styles.cardHeader}>
+                <SkeletonBox
+                  width={normalize(56)}
+                  height={normalize(56)}
+                  borderRadius={Radii.full}
+                />
+                <View style={styles.doctorIdentity}>
+                  <SkeletonBox width="80%" height={normalizeVertical(18)} />
+                  <SkeletonBox width="55%" height={normalizeVertical(14)} />
+                </View>
+              </View>
+              <View style={styles.metaGroup}>
+                <SkeletonBox width="88%" height={normalizeVertical(14)} />
+                <SkeletonBox width="62%" height={normalizeVertical(14)} />
+              </View>
+              <SkeletonBox
+                width="100%"
+                height={Math.max(44, normalizeVertical(44))}
+                borderRadius={normalize(Radii.default)}
+              />
+            </View>
+          ))}
+        </ScrollView>
+      );
+    }
 
+    if (error) {
+      return (
+        <View
+          testID="home-doctors-error"
+          style={[styles.stateCard, styles.errorStateCard]}
+        >
+          <AlertCircle size={normalize(20)} color={Colors.error} />
+          <Text style={styles.stateTitle}>
+            {t('resilience.doctorsErrorTitle')}
+          </Text>
+          <Text style={styles.stateSubtitle}>
+            {t('resilience.doctorsErrorSubtitle')}
+          </Text>
+          {onRetryDoctors ? (
+            <Pressable
+              testID="home-doctors-retry-btn"
+              accessibilityRole="button"
+              onPress={onRetryDoctors}
+              style={({ pressed }) => [
+                styles.stateRetryBtn,
+                pressed && styles.pressed,
+              ]}
+            >
+              <RefreshCw size={normalize(14)} color={Colors.onPrimary} />
+              <Text style={styles.stateRetryText}>
+                {t('resilience.retryCta')}
+              </Text>
+            </Pressable>
+          ) : null}
+        </View>
+      );
+    }
+
+    if (doctorsToRender.length === 0) {
+      return (
+        <View testID="home-doctors-empty" style={styles.stateCard}>
+          <Text style={styles.stateTitle}>
+            {t('resilience.doctorsEmptyTitle')}
+          </Text>
+          <Text style={styles.stateSubtitle}>
+            {t('resilience.doctorsEmptySubtitle')}
+          </Text>
+          {onRetryDoctors ? (
+            <Pressable
+              testID="home-doctors-reload-btn"
+              accessibilityRole="button"
+              onPress={onRetryDoctors}
+              style={({ pressed }) => [
+                styles.stateRetryBtn,
+                pressed && styles.pressed,
+              ]}
+            >
+              <RefreshCw size={normalize(14)} color={Colors.onPrimary} />
+              <Text style={styles.stateRetryText}>
+                {t('resilience.reloadDoctorsCta')}
+              </Text>
+            </Pressable>
+          ) : null}
+        </View>
+      );
+    }
+
+    return (
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -198,6 +290,27 @@ export function AvailableDoctorsSection({
           );
         })}
       </ScrollView>
+    );
+  };
+
+  return (
+    <View style={styles.section}>
+      <View style={styles.headerRow}>
+        <Text style={styles.heading}>{t('home.doctorsTitle')}</Text>
+        <Pressable
+          testID="doctors-see-all-btn"
+          accessibilityRole="button"
+          onPress={onPressSeeAll}
+          style={({ pressed }) => [
+            styles.seeAllButton,
+            pressed && styles.pressed,
+          ]}
+        >
+          <Text style={styles.seeAllText}>{t('home.seeAll')}</Text>
+        </Pressable>
+      </View>
+
+      {renderContent()}
     </View>
   );
 }

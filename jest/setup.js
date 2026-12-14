@@ -79,6 +79,7 @@ jest.mock('react-native-reanimated', () => {
     },
     useAnimatedScrollHandler: () => () => {},
     interpolate: (_value, _inputRange, outputRange) => outputRange[0],
+    interpolateColor: (_value, _inputRange, outputRange) => outputRange[0],
     Extrapolation: {
       CLAMP: 'clamp',
       EXTEND: 'extend',
@@ -86,6 +87,7 @@ jest.mock('react-native-reanimated', () => {
     },
     withTiming: toValue => toValue,
     withSpring: toValue => toValue,
+    withRepeat: animation => animation,
     runOnJS: fn => fn,
     Easing: {
       bezier: () => () => 0,

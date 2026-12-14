@@ -288,6 +288,26 @@ export const en = {
     switchLanguageButton: 'Switch to हिन्दी',
     editOnboardingButton: 'Update name & onboarding',
   },
+  resilience: {
+    cachedBanner: 'Showing last cached layout · Live config fetch failed',
+    fallbackBanner: 'Offline default layout active · Live config fetch failed',
+    retryCta: 'Retry',
+    doctorsErrorTitle: 'Could not load doctors',
+    doctorsErrorSubtitle: 'Check your connection or mock settings and try again.',
+    doctorsEmptyTitle: 'No doctors available right now',
+    doctorsEmptySubtitle:
+      'You can still book lab tests, view prescriptions, or reload doctors.',
+    reloadDoctorsCta: 'Reload doctors',
+    simSectionTitle: 'Mock Network & Resilience',
+    simSectionSubtitle:
+      'Test slow network skeletons, failed config fetches, and empty lists.',
+    simSlowLabel: 'Slow network (2.2s latency)',
+    simFailLabel: 'Fail config & API fetches',
+    simEmptyDoctorsLabel: 'Simulate empty doctors list',
+    simClearCacheCta: 'Clear cached config',
+    simCacheCleared: 'Cached config cleared · Open Home to see cold-start skeleton',
+    simResetCta: 'Reset switches',
+  },
 } as const;
 
 export type TranslationSchema = {
@@ -567,5 +587,23 @@ export type TranslationSchema = {
     languageLabel: string;
     switchLanguageButton: string;
     editOnboardingButton: string;
+  };
+  resilience: {
+    cachedBanner: string;
+    fallbackBanner: string;
+    retryCta: string;
+    doctorsErrorTitle: string;
+    doctorsErrorSubtitle: string;
+    doctorsEmptyTitle: string;
+    doctorsEmptySubtitle: string;
+    reloadDoctorsCta: string;
+    simSectionTitle: string;
+    simSectionSubtitle: string;
+    simSlowLabel: string;
+    simFailLabel: string;
+    simEmptyDoctorsLabel: string;
+    simClearCacheCta: string;
+    simCacheCleared: string;
+    simResetCta: string;
   };
 };

@@ -1,7 +1,15 @@
 import type { BottomSheetModal } from '@gorhom/bottom-sheet';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { ArrowLeft, CheckCircle2, Clock, Search, X } from 'lucide-react-native';
-import { useRef, useState } from 'react';
+import {
+  ArrowLeft,
+  CheckCircle2,
+  Clock,
+  RefreshCw,
+  Search,
+  X,
+} from 'lucide-react-native';
+import LottieView from 'lottie-react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   FlatList,
@@ -13,6 +21,7 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { subscribeMockNetworkConfig } from '../../../shared/services/mockNetworkConfig';
 import { isPromoApplied } from '../../../shared/storage/careData';
 import { getPatientName } from '../../../shared/storage/mmkv';
 import type {
@@ -24,8 +33,12 @@ import { Colors, Spacing } from '../../../theme';
 import { useBookings } from '../../bookings/hooks/useBookings';
 import type { ServiceSelectionPayload } from '../../home/components/CategoryServicesSection';
 import { QuickBookingSheet } from '../../home/components/QuickBookingSheet';
-import { DOCTORS, type DoctorProfile, getDoctorField } from '../data/doctors';
+import { DoctorsSkeleton } from '../components/DoctorsSkeleton';
+import { type DoctorProfile, getDoctorField } from '../data/doctors';
+import { fetchDoctors } from '../services/doctorsApi';
 import { styles } from './DoctorsScreen.styles';
+
+const FAILED_LOTTIE = require('../../../assets/lottie/Failed.json');
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Doctors'>;
 
@@ -37,16 +50,55 @@ export function DoctorsScreen({ navigation }: Props) {
   const { t, i18n } = useTranslation();
   const safeAreaInsets = useSafeAreaInsets();
   const bookingSheetRef = useRef<BottomSheetModal>(null);
+  const isMountedRef = useRef(true);
   const { findDoctorBooking } = useBookings();
 
+  const [doctors, setDoctors] = useState<readonly DoctorProfile[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [bookingDraft, setBookingDraft] =
     useState<ServiceSelectionPayload | null>(null);
 
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  const loadDoctors = useCallback(async () => {
+    setLoading(true);
+    setError(false);
+
+    try {
+      const list = await fetchDoctors();
+      if (!isMountedRef.current) {
+        return;
+      }
+      setDoctors(list);
+      setLoading(false);
+    } catch {
+      if (!isMountedRef.current) {
+        return;
+      }
+      setDoctors([]);
+      setError(true);
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadDoctors();
+    return subscribeMockNetworkConfig(() => {
+      loadDoctors();
+    });
+  }, [loadDoctors]);
+
   const lang: AppLanguage = i18n.language === 'hi' ? 'hi' : 'en';
   const normalizedQuery = searchQuery.trim().toLowerCase();
 
-  const filteredDoctors = DOCTORS.filter(doc => {
+  const filteredDoctors = doctors.filter(doc => {
     if (!normalizedQuery) {
       return true;
     }
@@ -254,7 +306,7 @@ export function DoctorsScreen({ navigation }: Props) {
       </View>
 
       <FlatList
-        data={filteredDoctors}
+        data={loading || error ? [] : filteredDoctors}
         keyExtractor={item => item.id}
         renderItem={renderDoctor}
         contentContainerStyle={[
@@ -264,14 +316,67 @@ export function DoctorsScreen({ navigation }: Props) {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         ListEmptyComponent={
-          <View style={styles.emptyState}>
-            <Text style={styles.emptyTitle}>
-              {t('doctorsScreen.emptyTitle')}
-            </Text>
-            <Text style={styles.emptySubtitle}>
-              {t('doctorsScreen.emptySubtitle')}
-            </Text>
-          </View>
+          loading ? (
+            <DoctorsSkeleton />
+          ) : error ? (
+            <View testID="doctors-error-state" style={styles.errorCard}>
+              <LottieView
+                source={FAILED_LOTTIE}
+                autoPlay
+                loop={false}
+                style={styles.errorLottie}
+              />
+              <Text style={styles.emptyTitle}>
+                {t('resilience.doctorsErrorTitle')}
+              </Text>
+              <Text style={styles.emptySubtitle}>
+                {t('resilience.doctorsErrorSubtitle')}
+              </Text>
+              <Pressable
+                testID="doctors-retry-btn"
+                accessibilityRole="button"
+                onPress={loadDoctors}
+                style={({ pressed }) => [
+                  styles.actionBtn,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <RefreshCw size={normalize(16)} color={Colors.onPrimary} />
+                <Text style={styles.actionBtnText}>
+                  {t('resilience.retryCta')}
+                </Text>
+              </Pressable>
+            </View>
+          ) : (
+            <View testID="doctors-empty-state" style={styles.emptyState}>
+              <Text style={styles.emptyTitle}>
+                {normalizedQuery
+                  ? t('doctorsScreen.emptyTitle')
+                  : t('resilience.doctorsEmptyTitle')}
+              </Text>
+              <Text style={styles.emptySubtitle}>
+                {normalizedQuery
+                  ? t('doctorsScreen.emptySubtitle')
+                  : t('resilience.doctorsEmptySubtitle')}
+              </Text>
+              {!normalizedQuery ? (
+                <Pressable
+                  testID="doctors-reload-btn"
+                  accessibilityRole="button"
+                  onPress={loadDoctors}
+                  style={({ pressed }) => [
+                    styles.actionBtn,
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <RefreshCw size={normalize(16)} color={Colors.onPrimary} />
+                  <Text style={styles.actionBtnText}>
+                    {t('resilience.reloadDoctorsCta')}
+                  </Text>
+                </Pressable>
+              ) : null}
+            </View>
+          )
         }
       />
 

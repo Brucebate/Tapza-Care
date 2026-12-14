@@ -149,6 +149,42 @@ export const styles = StyleSheet.create({
   bookedBadgeTextPending: {
     color: Colors.warning,
   },
+  stateCard: {
+    marginHorizontal: normalize(Spacing.pageMargin),
+    backgroundColor: Colors.surfaceMint,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: normalize(Radii.md),
+    padding: normalize(Spacing.lg),
+    gap: normalizeVertical(Spacing.sm),
+    alignItems: 'flex-start',
+  },
+  errorStateCard: {
+    backgroundColor: Colors.errorSoft,
+    borderColor: Colors.error,
+  },
+  stateTitle: {
+    ...responsiveText(Typography.cardTitleCompact),
+    color: Colors.textPrimary,
+  },
+  stateSubtitle: {
+    ...responsiveText(Typography.caption),
+    color: Colors.textSecondary,
+  },
+  stateRetryBtn: {
+    minHeight: Math.max(44, normalizeVertical(44)),
+    paddingHorizontal: normalize(Spacing.lg),
+    borderRadius: normalize(Radii.default),
+    backgroundColor: Colors.primary,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: normalize(Spacing.xs),
+  },
+  stateRetryText: {
+    ...responsiveText(Typography.label),
+    color: Colors.onPrimary,
+  },
   pressed: {
     opacity: 0.78,
   },

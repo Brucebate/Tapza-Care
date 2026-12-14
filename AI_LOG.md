@@ -193,5 +193,21 @@ This log tracks the prompts and architectural decisions that shaped **Tapza Care
 
 ---
 
+---
+
+## 13. Resilience, Mock Network Switches, Config Cache & Shape-Matched Skeletons
+
+- **Prompt / Intent:** Implement mock switches for latency and failure, keep the app usable during slow networks, failed config fetches, and empty lists, cache the last good `/config` in MMKV, and build shape-matched skeleton loaders.
+- **Outcome:**
+  - Created `src/shared/services/mockNetworkConfig.ts` (`latencyMode: 'normal' | 'slow'`, `failFetch`, `emptyDoctors` persisted in MMKV with pub/sub) and wired it into `configService.ts` (`fetchHomeConfig`, `getCachedHomeConfig`, `DEFAULT_HOME_CONFIG`), `doctorsApi.ts` (`fetchDoctors`), `bookingApi.ts`, and `BookingsScreen.tsx` refresh delay.
+  - Built Reanimated pulsing `src/shared/components/SkeletonBox.tsx` (`Motion.duration.skeletonPulse`) and shape-matched skeletons: `HomeSkeleton.tsx` (Hero + Bento + Categories + Doctors), `DoctorsSkeleton.tsx`, horizontal doctor card skeletons in `AvailableDoctorsSection.tsx`, slot pill skeletons in `QuickBookingSheet.tsx`, and booking card skeletons in `BookingsScreen.tsx`.
+  - Updated `HomeScreen.tsx`, `DoctorsScreen.tsx`, and `QuickBookingSheet.tsx` (10-doctor carousel via `fetchDoctors`) to render cached config / fallback defaults + non-blocking Retry banners or `Failed.json` error cards on failure, helpful empty-list states leaving navigation and other features usable, and interactive Mock Network & Resilience controls inside `ProfileScreen.tsx` using custom Reanimated `AnimatedToggleSwitch` pill tiles.
+  - Added EN/HI strings, mocked `withRepeat` in `jest/setup.js`, and added `__tests__/resilience.test.tsx`.
+- **Rejected / Corrected:**
+  - **Mounted `HomeSkeleton` only when `homeConfig === null` (cold start or after Clear Cache):** Returning users immediately see their cached MMKV layout while background `/config` refreshes, avoiding unnecessary flicker on normal launches.
+- **Verified:** Pending user run of `npx tsc --noEmit`, `npm run lint`, and `npm test`. Native Android/iOS builds were not run.
+
+---
+
 <!-- Add new sections below as you build navigation, storage, screens, and features. -->
 

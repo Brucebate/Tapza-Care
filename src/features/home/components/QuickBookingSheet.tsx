@@ -30,6 +30,8 @@ import {
 import { ScrollView as GestureScrollView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PrimaryButton } from '../../../shared/components/PrimaryButton';
+import { SkeletonBox } from '../../../shared/components/SkeletonBox';
+import { subscribeMockNetworkConfig } from '../../../shared/services/mockNetworkConfig';
 import {
   calculateDiscountedFee,
   type CareBooking,
@@ -38,7 +40,7 @@ import {
 } from '../../../shared/storage/careData';
 import type { AppLanguage } from '../../../shared/types/navigation';
 import { normalize, normalizeVertical } from '../../../shared/utils/responsive';
-import { Colors, Spacing } from '../../../theme';
+import { Colors, Radii, Spacing } from '../../../theme';
 import { useBookings } from '../../bookings/hooks/useBookings';
 import {
   type BookingDateOption,
@@ -48,7 +50,12 @@ import {
   type SlotOption,
   submitBookingOptimistic,
 } from '../../bookings/services/bookingApi';
-import { DOCTORS, getDoctorField } from '../../doctors/data/doctors';
+import {
+  DOCTORS,
+  type DoctorProfile,
+  getDoctorField,
+} from '../../doctors/data/doctors';
+import { fetchDoctors } from '../../doctors/services/doctorsApi';
 import type { ServiceSelectionPayload } from './CategoryServicesSection';
 import {
   sheetBackgroundStyle,
@@ -62,6 +69,7 @@ const FAILED_LOTTIE = require('../../../assets/lottie/Failed.json');
 const BOOKING_SNAP_POINTS = ['90%'];
 
 type SlotLoadStatus = 'loading' | 'loaded' | 'empty' | 'error';
+type DoctorListStatus = 'loading' | 'loaded' | 'empty' | 'error';
 type SheetPhase = 'select' | 'success';
 type CareOptionKind = 'consult' | 'lab' | 'vaccine';
 
@@ -148,6 +156,11 @@ export function QuickBookingSheet({
       },
     );
   const [selectedDateIndex, setSelectedDateIndex] = useState(0);
+  const [doctorListStatus, setDoctorListStatus] =
+    useState<DoctorListStatus>('loading');
+  const [availableDoctors, setAvailableDoctors] = useState<
+    readonly DoctorProfile[]
+  >([]);
   const [slotStatus, setSlotStatus] = useState<SlotLoadStatus>('loading');
   const [slots, setSlots] = useState<SlotOption[]>([]);
   const [selectedSlot, setSelectedSlot] = useState<string | null>(null);
@@ -156,12 +169,15 @@ export function QuickBookingSheet({
   const [retryingSync, setRetryingSync] = useState(false);
 
   const latestRequestId = useRef(0);
+  const latestDoctorsRequestId = useRef(0);
   const confirmedBookingIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     const requestRef = latestRequestId;
+    const doctorsRequestRef = latestDoctorsRequestId;
     return () => {
       requestRef.current += 1;
+      doctorsRequestRef.current += 1;
     };
   }, []);
 
@@ -177,6 +193,26 @@ export function QuickBookingSheet({
   );
 
   const activeDate = dates[selectedDateIndex] ?? dates[0];
+
+  const loadDoctors = useCallback(async () => {
+    const requestId = ++latestDoctorsRequestId.current;
+    setDoctorListStatus('loading');
+
+    try {
+      const list = await fetchDoctors();
+      if (requestId !== latestDoctorsRequestId.current) {
+        return;
+      }
+      setAvailableDoctors(list);
+      setDoctorListStatus(list.length === 0 ? 'empty' : 'loaded');
+    } catch {
+      if (requestId !== latestDoctorsRequestId.current) {
+        return;
+      }
+      setAvailableDoctors([]);
+      setDoctorListStatus('error');
+    }
+  }, []);
 
   const loadSlots = useCallback(
     async (
@@ -248,6 +284,20 @@ export function QuickBookingSheet({
     setConfirmedBooking(null);
     confirmedBookingIdRef.current = null;
   }, [initialService, defaultDoctor, lang]);
+
+  useEffect(() => {
+    if (!isSheetOpen || phase !== 'select') {
+      return;
+    }
+    if (!initialService && careOptionKind === 'consult') {
+      loadDoctors();
+    }
+    return subscribeMockNetworkConfig(() => {
+      if (!initialService && careOptionKind === 'consult') {
+        loadDoctors();
+      }
+    });
+  }, [isSheetOpen, phase, initialService, careOptionKind, loadDoctors]);
 
   useEffect(() => {
     if (isSheetOpen && phase === 'select' && activeDate) {
@@ -407,10 +457,14 @@ export function QuickBookingSheet({
             </Text>
           </View>
           <View style={styles.skeletonGrid}>
-            <View style={styles.skeletonPill} />
-            <View style={styles.skeletonPill} />
-            <View style={styles.skeletonPill} />
-            <View style={styles.skeletonPill} />
+            {[1, 2, 3, 4].map(idx => (
+              <SkeletonBox
+                key={idx}
+                width={normalize(96)}
+                height={Math.max(44, normalizeVertical(44))}
+                borderRadius={Radii.full}
+              />
+            ))}
           </View>
         </View>
       );
@@ -704,110 +758,198 @@ export function QuickBookingSheet({
                   <>
                     <Text style={styles.fieldLabel}>
                       {t('home.sheets.chooseDoctorLabel', {
-                        count: DOCTORS.length,
+                        count: availableDoctors.length,
                       })}
                     </Text>
-                    <GestureScrollView
-                      horizontal
-                      nestedScrollEnabled
-                      testID="booking-doctors-carousel"
-                      showsHorizontalScrollIndicator={false}
-                      contentContainerStyle={styles.doctorsScrollContent}
-                    >
-                      {DOCTORS.map(doc => {
-                        const isSelected = selectedDoctorId === doc.id;
-                        const docName = getDoctorField(doc.name, lang);
-                        const docSpecialty = getDoctorField(
-                          doc.specialty,
-                          lang,
-                        );
-                        const docBooking = findDoctorBooking(doc.id, [
-                          doc.name.en,
-                          doc.name.hi,
-                        ]);
-                        const docPending =
-                          docBooking?.status === 'pending_sync';
+                    {doctorListStatus === 'loading' ? (
+                      <GestureScrollView
+                        horizontal
+                        nestedScrollEnabled
+                        testID="booking-doctors-skeleton"
+                        showsHorizontalScrollIndicator={false}
+                        contentContainerStyle={styles.doctorsScrollContent}
+                      >
+                        {[1, 2, 3].map(item => (
+                          <View key={item} style={styles.doctorChipCard}>
+                            <SkeletonBox
+                              width="85%"
+                              height={normalizeVertical(14)}
+                            />
+                            <SkeletonBox
+                              width="65%"
+                              height={normalizeVertical(12)}
+                            />
+                            <SkeletonBox
+                              width="75%"
+                              height={normalizeVertical(12)}
+                            />
+                          </View>
+                        ))}
+                      </GestureScrollView>
+                    ) : doctorListStatus === 'error' ? (
+                      <View
+                        testID="booking-doctors-error"
+                        style={styles.slotErrorBox}
+                      >
+                        <LottieView
+                          source={FAILED_LOTTIE}
+                          autoPlay
+                          loop={false}
+                          style={styles.lottieSmall}
+                        />
+                        <Text style={styles.slotStateTitleCentered}>
+                          {t('resilience.doctorsErrorTitle')}
+                        </Text>
+                        <Text style={styles.slotStateSubtitleCentered}>
+                          {t('resilience.doctorsErrorSubtitle')}
+                        </Text>
+                        <Pressable
+                          testID="booking-doctors-retry-btn"
+                          accessibilityRole="button"
+                          onPress={loadDoctors}
+                          style={({ pressed }) => [
+                            styles.errorRetryBtn,
+                            pressed && styles.pressed,
+                          ]}
+                        >
+                          <RefreshCw
+                            size={normalize(16)}
+                            color={Colors.onError}
+                          />
+                          <Text style={styles.errorRetryBtnText}>
+                            {t('resilience.retryCta')}
+                          </Text>
+                        </Pressable>
+                      </View>
+                    ) : doctorListStatus === 'empty' ? (
+                      <View
+                        testID="booking-doctors-empty"
+                        style={styles.slotCenterBox}
+                      >
+                        <Text style={styles.slotStateTitleCentered}>
+                          {t('resilience.doctorsEmptyTitle')}
+                        </Text>
+                        <Text style={styles.slotStateSubtitleCentered}>
+                          {t('resilience.doctorsEmptySubtitle')}
+                        </Text>
+                        <Pressable
+                          testID="booking-doctors-reload-btn"
+                          accessibilityRole="button"
+                          onPress={loadDoctors}
+                          style={({ pressed }) => [
+                            styles.stateActionBtn,
+                            pressed && styles.pressed,
+                          ]}
+                        >
+                          <Text style={styles.stateActionBtnText}>
+                            {t('resilience.reloadDoctorsCta')}
+                          </Text>
+                        </Pressable>
+                      </View>
+                    ) : (
+                      <GestureScrollView
+                        horizontal
+                        nestedScrollEnabled
+                        testID="booking-doctors-carousel"
+                        showsHorizontalScrollIndicator={false}
+                        contentContainerStyle={styles.doctorsScrollContent}
+                      >
+                        {availableDoctors.map(doc => {
+                          const isSelected = selectedDoctorId === doc.id;
+                          const docName = getDoctorField(doc.name, lang);
+                          const docSpecialty = getDoctorField(
+                            doc.specialty,
+                            lang,
+                          );
+                          const docBooking = findDoctorBooking(doc.id, [
+                            doc.name.en,
+                            doc.name.hi,
+                          ]);
+                          const docPending =
+                            docBooking?.status === 'pending_sync';
 
-                        return (
-                          <Pressable
-                            key={doc.id}
-                            testID={`booking-doctor-chip-${doc.id}`}
-                            accessibilityRole="button"
-                            onPress={() => handleSelectDoctor(doc.id)}
-                            style={[
-                              styles.doctorChipCard,
-                              isSelected && styles.doctorChipCardActive,
-                            ]}
-                          >
-                            <View>
+                          return (
+                            <Pressable
+                              key={doc.id}
+                              testID={`booking-doctor-chip-${doc.id}`}
+                              accessibilityRole="button"
+                              onPress={() => handleSelectDoctor(doc.id)}
+                              style={[
+                                styles.doctorChipCard,
+                                isSelected && styles.doctorChipCardActive,
+                              ]}
+                            >
+                              <View>
+                                <Text
+                                  numberOfLines={1}
+                                  style={[
+                                    styles.doctorChipName,
+                                    isSelected && styles.doctorChipTextActive,
+                                  ]}
+                                >
+                                  {docName}
+                                </Text>
+                                <Text
+                                  numberOfLines={1}
+                                  style={[
+                                    styles.doctorChipSpecialty,
+                                    isSelected && styles.doctorChipSubtextActive,
+                                  ]}
+                                >
+                                  {docSpecialty}
+                                </Text>
+                              </View>
+
                               <Text
                                 numberOfLines={1}
                                 style={[
-                                  styles.doctorChipName,
-                                  isSelected && styles.doctorChipTextActive,
-                                ]}
-                              >
-                                {docName}
-                              </Text>
-                              <Text
-                                numberOfLines={1}
-                                style={[
-                                  styles.doctorChipSpecialty,
+                                  styles.doctorChipMeta,
                                   isSelected && styles.doctorChipSubtextActive,
                                 ]}
                               >
-                                {docSpecialty}
+                                {`${t('doctorsScreen.experienceLabel', {
+                                  years: doc.experienceYears,
+                                })} · ₹${doc.fee}`}
                               </Text>
-                            </View>
 
-                            <Text
-                              numberOfLines={1}
-                              style={[
-                                styles.doctorChipMeta,
-                                isSelected && styles.doctorChipSubtextActive,
-                              ]}
-                            >
-                              {`${t('doctorsScreen.experienceLabel', {
-                                years: doc.experienceYears,
-                              })} · ₹${doc.fee}`}
-                            </Text>
-
-                            {docBooking ? (
-                              <View
-                                testID={`booking-doctor-chip-booked-${doc.id}`}
-                                style={[
-                                  styles.doctorChipStatusPill,
-                                  docPending && styles.doctorChipStatusPending,
-                                ]}
-                              >
-                                {docPending ? (
-                                  <Clock
-                                    size={normalize(12)}
-                                    color={Colors.warning}
-                                  />
-                                ) : (
-                                  <CheckCircle2
-                                    size={normalize(12)}
-                                    color={Colors.success}
-                                  />
-                                )}
-                                <Text
+                              {docBooking ? (
+                                <View
+                                  testID={`booking-doctor-chip-booked-${doc.id}`}
                                   style={[
-                                    styles.doctorChipStatusText,
+                                    styles.doctorChipStatusPill,
                                     docPending &&
-                                      styles.doctorChipStatusTextPending,
+                                      styles.doctorChipStatusPending,
                                   ]}
                                 >
-                                  {docPending
-                                    ? t('home.confirmingCta')
-                                    : t('home.bookedCta')}
-                                </Text>
-                              </View>
-                            ) : null}
-                          </Pressable>
-                        );
-                      })}
-                    </GestureScrollView>
+                                  {docPending ? (
+                                    <Clock
+                                      size={normalize(12)}
+                                      color={Colors.warning}
+                                    />
+                                  ) : (
+                                    <CheckCircle2
+                                      size={normalize(12)}
+                                      color={Colors.success}
+                                    />
+                                  )}
+                                  <Text
+                                    style={[
+                                      styles.doctorChipStatusText,
+                                      docPending &&
+                                        styles.doctorChipStatusTextPending,
+                                    ]}
+                                  >
+                                    {docPending
+                                      ? t('home.confirmingCta')
+                                      : t('home.bookedCta')}
+                                  </Text>
+                                </View>
+                              ) : null}
+                            </Pressable>
+                          );
+                        })}
+                      </GestureScrollView>
+                    )}
                   </>
                 ) : null}
               </>
@@ -883,7 +1025,13 @@ export function QuickBookingSheet({
             <PrimaryButton
               testID="confirm-booking-btn"
               label={t('home.sheets.confirmBookingCta')}
-              disabled={slotStatus !== 'loaded' || !selectedSlot}
+              disabled={
+                slotStatus !== 'loaded' ||
+                !selectedSlot ||
+                (!initialService &&
+                  careOptionKind === 'consult' &&
+                  doctorListStatus !== 'loaded')
+              }
               onPress={handleConfirm}
               rightIcon={<Check size={normalize(18)} color={Colors.onPrimary} />}
             />

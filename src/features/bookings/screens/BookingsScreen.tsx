@@ -20,13 +20,15 @@ import {
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PrimaryButton } from '../../../shared/components/PrimaryButton';
+import { SkeletonBox } from '../../../shared/components/SkeletonBox';
+import { getSimulatedDelayMs } from '../../../shared/services/mockNetworkConfig';
 import {
   type CareBooking,
   removeBooking,
 } from '../../../shared/storage/careData';
 import type { MainTabParamList } from '../../../shared/types/navigation';
 import { normalize, normalizeVertical } from '../../../shared/utils/responsive';
-import { Colors, Motion, Spacing } from '../../../theme';
+import { Colors, Motion, Radii, Spacing } from '../../../theme';
 import { CancelBookingModal } from '../components/CancelBookingModal';
 import { useBookings } from '../hooks/useBookings';
 import { retryBookingSync } from '../services/bookingApi';
@@ -34,7 +36,6 @@ import { styles } from './BookingsScreen.styles';
 
 type Props = BottomTabScreenProps<MainTabParamList, 'Bookings'>;
 
-const REFRESH_DELAY_MS = 350;
 const SNACKBAR_DURATION_MS = 4500;
 
 /**
@@ -73,7 +74,7 @@ export function BookingsScreen({ navigation }: Props) {
     setTimeout(() => {
       refreshBookings();
       setRefreshing(false);
-    }, REFRESH_DELAY_MS);
+    }, getSimulatedDelayMs('list'));
   };
 
   const handleRetrySync = async (id: string) => {
@@ -149,13 +150,33 @@ export function BookingsScreen({ navigation }: Props) {
         </View>
 
         {refreshing ? (
-          <View style={styles.loadingCard}>
-            <ActivityIndicator size="small" color={Colors.primary} />
-            <Text style={styles.loadingText}>{t('bookings.loadingLabel')}</Text>
+          <View testID="bookings-skeleton" style={styles.listContent}>
+            {[1, 2].map(idx => (
+              <View key={idx} style={styles.bookingCard}>
+                <View style={styles.bookingHeader}>
+                  <View style={styles.bookingTitleGroup}>
+                    <SkeletonBox width="68%" height={normalizeVertical(20)} />
+                    <SkeletonBox width="85%" height={normalizeVertical(14)} />
+                  </View>
+                  <SkeletonBox width={normalize(54)} height={normalizeVertical(20)} />
+                </View>
+                <View style={styles.metaRow}>
+                  <SkeletonBox width="52%" height={normalizeVertical(14)} />
+                  <SkeletonBox
+                    width={normalize(88)}
+                    height={normalizeVertical(22)}
+                    borderRadius={Radii.full}
+                  />
+                </View>
+                <SkeletonBox
+                  width={normalize(86)}
+                  height={Math.max(44, normalizeVertical(44))}
+                  borderRadius={normalize(Radii.default)}
+                />
+              </View>
+            ))}
           </View>
-        ) : null}
-
-        {bookings.length === 0 ? (
+        ) : bookings.length === 0 ? (
           <View style={styles.emptyCard}>
             <View style={styles.iconCircle}>
               <CalendarClock size={normalize(24)} color={Colors.primary} />
