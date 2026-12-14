@@ -35,4 +35,18 @@ This log tracks the prompts and architectural decisions that shaped **Tapza Care
 
 ---
 
+## 3. Custom Fonts (`Instrument Serif` & `Plus Jakarta Sans`) & Home Screen
+
+- **Prompt / Intent:** Configure the downloaded `Instrument Serif` and `Plus Jakarta Sans` fonts for React Native and add two text lines using both fonts on the Home screen.
+- **Outcome:**
+  - Flattened the 16 static `.ttf` files into `src/assets/fonts/` and created `react-native.config.js` (`assets: ['./src/assets/fonts/']`).
+  - Linked fonts via `npx react-native-asset` into `android/app/src/main/assets/fonts/`, `ios/TapzaCare/Info.plist` (`UIAppFonts`), and `ios/TapzaCare.xcodeproj/project.pbxproj`.
+  - Added typed font constants in `src/theme/fonts.ts` (`FontFamily`), created `src/screens/HomeScreen.tsx` rendering two lines (`InstrumentSerif-Regular` headline + `PlusJakartaSans-Medium` subtitle), and wired `HomeScreen` into `App.tsx`.
+- **Rejected / Corrected:**
+  - **Excluded `VariableFont` files and nested zip folders (`OFL.txt`, `README.txt`):** Kept only the static `.ttf` weights whose filenames match their internal PostScript names 1:1 so `fontFamily` behaves identically on Android and iOS without mixing `fontWeight`.
+  - **Removed `backgroundColor` prop on `StatusBar` in `App.tsx`:** React Native `0.89.0` (with edge-to-edge) removed `StatusBarProps.backgroundColor` from TypeScript definitions, caught by `npx tsc --noEmit`.
+- **Verified:** `npx tsc --noEmit`, `npm run lint`, and `npm test` (`__tests__/App.test.tsx`) all passed after the final edit. *(Native Android/iOS builds pending.)*
+
+---
+
 <!-- Add new sections below as you build navigation, storage, screens, and features. -->
