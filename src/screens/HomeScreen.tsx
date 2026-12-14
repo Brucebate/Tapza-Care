@@ -1,10 +1,10 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { FontFamily } from '../theme/fonts';
+import { Colors, Spacing, Typography } from '../theme';
 
 /**
  * Initial Home screen showcasing the configured Instrument Serif and
- * Plus Jakarta Sans custom font families.
+ * Plus Jakarta Sans custom font families using design system tokens.
  */
 export function HomeScreen() {
   const safeAreaInsets = useSafeAreaInsets();
@@ -14,8 +14,8 @@ export function HomeScreen() {
       style={[
         styles.container,
         {
-          paddingTop: safeAreaInsets.top + 24,
-          paddingBottom: safeAreaInsets.bottom + 24,
+          paddingTop: safeAreaInsets.top + Spacing.xxl,
+          paddingBottom: safeAreaInsets.bottom + Spacing.xxl,
         },
       ]}
     >
@@ -32,27 +32,23 @@ export function HomeScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FDFDFD',
+    backgroundColor: Colors.background,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingHorizontal: 24,
+    paddingHorizontal: Spacing.xxl,
   },
   headline: {
-    fontFamily: FontFamily.instrumentSerifRegular,
-    fontSize: 44,
-    lineHeight: 50,
-    color: '#0F172A',
+    ...Typography.editorialHero,
+    color: Colors.textPrimary,
     textAlign: 'center',
-    marginBottom: 8,
+    marginBottom: Spacing.sm,
   },
   headlineItalic: {
-    fontFamily: FontFamily.instrumentSerifItalic,
+    ...Typography.editorialHeroItalic,
   },
   subtitle: {
-    fontFamily: FontFamily.plusJakartaMedium,
-    fontSize: 16,
-    lineHeight: 24,
-    color: '#475569',
+    ...Typography.bodyMedium,
+    color: Colors.textSecondary,
     textAlign: 'center',
   },
 });

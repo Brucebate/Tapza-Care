@@ -49,4 +49,17 @@ This log tracks the prompts and architectural decisions that shaped **Tapza Care
 
 ---
 
+## 4. Centralized Design System Theme (`src/theme/`) & Agent Rules
+
+- **Prompt / Intent:** Build a modular `src/theme/` folder from `tapza_care_design_system.md` separating `colors.ts`, `fonts.ts`, `typography.ts`, `spacing.ts`, `radii.ts`, `shadows.ts`, and `motion.ts` so no UI values are hardcoded across the app, and document this rule in `AGENTS.md`.
+- **Outcome:**
+  - Created `src/theme/colors.ts`, `src/theme/fonts.ts`, `src/theme/typography.ts`, `src/theme/spacing.ts`, `src/theme/radii.ts`, `src/theme/shadows.ts`, `src/theme/motion.ts`, and `src/theme/index.ts`.
+  - Refactored `src/screens/HomeScreen.tsx` to consume `Colors`, `Spacing`, and `Typography` tokens with zero hardcoded literals.
+  - Updated `AGENTS.md` with the strict zero-hardcoding and design-system token workflow.
+- **Rejected / Corrected:**
+  - **Rejected referencing unbundled font names (`Instrument Sans`, `Red Hat Mono`) directly in styles:** Mapped `FontRole.body*` to bundled `Plus Jakarta Sans` weights and `FontRole.mono` to platform monospace (`Menlo`/`monospace`) with `tabular-nums` so Android/iOS never silently fall back to system sans-serif, while keeping a single swap point in `src/theme/fonts.ts`.
+- **Verified:** `npx tsc --noEmit`, `npm run lint`, and `npm test` passed after the final edit.
+
+---
+
 <!-- Add new sections below as you build navigation, storage, screens, and features. -->
