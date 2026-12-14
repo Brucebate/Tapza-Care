@@ -37,11 +37,28 @@ export interface FamilyMember {
   relation: FamilyRelation;
 }
 
+export interface MedicineDose {
+  slot: ReminderSlot;
+  instruction: string;
+  takenToday: boolean;
+  takenAtLabel?: string;
+}
+
+export interface PrescribedMedicine {
+  id: string;
+  name: string;
+  dosage: string;
+  doses: MedicineDose[];
+}
+
 export interface SavedPrescription {
   id: string;
   title: string;
   doctorName: string;
+  specialty?: string;
+  issuedDateLabel?: string;
   scheduleNote: string;
+  medicines: PrescribedMedicine[];
 }
 
 const Keys = {
@@ -51,6 +68,7 @@ const Keys = {
   familyMembers: 'tapza.familyMembers',
   activeMemberId: 'tapza.activeMemberId',
   prescriptions: 'tapza.prescriptions',
+  prescriptionsSeeded: 'tapza.prescriptionsSeeded',
   promoApplied: 'tapza.promo.tapza20',
 } as const;
 
@@ -295,24 +313,320 @@ export function selectFamilyMember(id: string): FamilyMember | undefined {
 }
 
 // Prescriptions
+export interface AddPrescriptionInput {
+  title: string;
+  doctorName: string;
+  specialty?: string;
+  issuedDateLabel?: string;
+  scheduleNote: string;
+  medicines?: PrescribedMedicine[];
+}
+
+type PrescriptionsListener = (prescriptions: SavedPrescription[]) => void;
+const prescriptionListeners = new Set<PrescriptionsListener>();
+
+function notifyPrescriptionsListeners(next: SavedPrescription[]): void {
+  prescriptionListeners.forEach(listener => listener(next));
+}
+
+export function subscribePrescriptions(
+  listener: PrescriptionsListener,
+): () => void {
+  prescriptionListeners.add(listener);
+  return () => {
+    prescriptionListeners.delete(listener);
+  };
+}
+
+const DEFAULT_PRESCRIPTIONS: SavedPrescription[] = [
+  {
+    id: 'rx_default_1',
+    title: 'Hypertension & Lipid Control',
+    doctorName: 'Dr. Rahul Sharma',
+    specialty: 'Cardiologist',
+    issuedDateLabel: '10 Dec 2026',
+    scheduleNote: 'Morning & Night',
+    medicines: [
+      {
+        id: 'med_amlodipine',
+        name: 'Amlodipine',
+        dosage: '5mg',
+        doses: [
+          {
+            slot: 'morning',
+            instruction: '1 tab · Before breakfast',
+            takenToday: false,
+          },
+        ],
+      },
+      {
+        id: 'med_metformin',
+        name: 'Metformin',
+        dosage: '500mg',
+        doses: [
+          {
+            slot: 'morning',
+            instruction: '1 tab · After breakfast',
+            takenToday: true,
+            takenAtLabel: '08:15 AM',
+          },
+          {
+            slot: 'night',
+            instruction: '1 tab · After dinner',
+            takenToday: false,
+          },
+        ],
+      },
+      {
+        id: 'med_atorvastatin',
+        name: 'Atorvastatin',
+        dosage: '10mg',
+        doses: [
+          {
+            slot: 'night',
+            instruction: '1 tab · At bedtime',
+            takenToday: false,
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'rx_default_2',
+    title: 'Seasonal Viral & Fever Care',
+    doctorName: 'Dr. Ananya Reddy',
+    specialty: 'General Physician',
+    issuedDateLabel: '13 Dec 2026',
+    scheduleNote: 'Morning, Afternoon & Night',
+    medicines: [
+      {
+        id: 'med_paracetamol',
+        name: 'Paracetamol',
+        dosage: '650mg',
+        doses: [
+          {
+            slot: 'morning',
+            instruction: '1 tab · After breakfast',
+            takenToday: false,
+          },
+          {
+            slot: 'afternoon',
+            instruction: '1 tab · After lunch',
+            takenToday: false,
+          },
+          {
+            slot: 'night',
+            instruction: '1 tab · After dinner',
+            takenToday: false,
+          },
+        ],
+      },
+      {
+        id: 'med_vitc',
+        name: 'Vitamin C + Zinc',
+        dosage: '500mg',
+        doses: [
+          {
+            slot: 'afternoon',
+            instruction: '1 tablet · After lunch',
+            takenToday: false,
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'rx_default_3',
+    title: 'Bone & Vitamin D Support',
+    doctorName: 'Dr. Karthik Deshmukh',
+    specialty: 'Orthopedic Specialist',
+    issuedDateLabel: '05 Dec 2026',
+    scheduleNote: 'Morning & Night',
+    medicines: [
+      {
+        id: 'med_vitd3',
+        name: 'Vitamin D3',
+        dosage: '60,000 IU',
+        doses: [
+          {
+            slot: 'morning',
+            instruction: '1 softgel · After breakfast',
+            takenToday: false,
+          },
+        ],
+      },
+      {
+        id: 'med_calcium',
+        name: 'Calcium Citrate',
+        dosage: '500mg',
+        doses: [
+          {
+            slot: 'night',
+            instruction: '1 tab · After dinner',
+            takenToday: false,
+          },
+        ],
+      },
+    ],
+  },
+];
+
+function normalizePrescription(rx: SavedPrescription): SavedPrescription {
+  if (Array.isArray(rx.medicines) && rx.medicines.length > 0) {
+    return rx;
+  }
+  return {
+    ...rx,
+    issuedDateLabel: rx.issuedDateLabel ?? 'Today',
+    medicines: [
+      {
+        id: createId('med'),
+        name: rx.title,
+        dosage: '1 dose',
+        doses: [
+          {
+            slot: 'morning',
+            instruction: rx.scheduleNote || 'After breakfast',
+            takenToday: false,
+          },
+        ],
+      },
+    ],
+  };
+}
+
 export function getPrescriptions(): SavedPrescription[] {
-  return readJson<SavedPrescription[]>(Keys.prescriptions, []);
+  const seeded = storage.getBoolean(Keys.prescriptionsSeeded) ?? false;
+  if (!seeded) {
+    storage.set(Keys.prescriptionsSeeded, true);
+    writeJson(Keys.prescriptions, DEFAULT_PRESCRIPTIONS);
+    return DEFAULT_PRESCRIPTIONS;
+  }
+  return readJson<SavedPrescription[]>(Keys.prescriptions, []).map(
+    normalizePrescription,
+  );
+}
+
+export function getPrescriptionById(id: string): SavedPrescription | undefined {
+  return getPrescriptions().find(item => item.id === id);
 }
 
 export function addPrescription(
-  input: Omit<SavedPrescription, 'id'>,
+  input: AddPrescriptionInput,
 ): SavedPrescription[] {
   const current = getPrescriptions();
+  const medicines =
+    input.medicines && input.medicines.length > 0
+      ? input.medicines
+      : [
+          {
+            id: createId('med'),
+            name: input.title,
+            dosage: '1 dose',
+            doses: [
+              {
+                slot: 'morning' as ReminderSlot,
+                instruction: input.scheduleNote || 'After breakfast',
+                takenToday: false,
+              },
+            ],
+          },
+        ];
+
   const next: SavedPrescription[] = [
-    { id: createId('rx'), ...input },
+    {
+      id: createId('rx'),
+      title: input.title,
+      doctorName: input.doctorName,
+      specialty: input.specialty,
+      issuedDateLabel: input.issuedDateLabel ?? 'Today',
+      scheduleNote: input.scheduleNote,
+      medicines,
+    },
     ...current,
   ];
   writeJson(Keys.prescriptions, next);
+  notifyPrescriptionsListeners(next);
   return next;
 }
 
 export function removePrescription(id: string): SavedPrescription[] {
   const next = getPrescriptions().filter(item => item.id !== id);
   writeJson(Keys.prescriptions, next);
+  notifyPrescriptionsListeners(next);
   return next;
+}
+
+export function togglePrescriptionDose(
+  prescriptionId: string,
+  medicineId: string,
+  slot: ReminderSlot,
+): SavedPrescription[] {
+  const nowLabel = new Date().toLocaleTimeString([], {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+  const next = getPrescriptions().map(rx => {
+    if (rx.id !== prescriptionId) {
+      return rx;
+    }
+    return {
+      ...rx,
+      medicines: rx.medicines.map(med => {
+        if (med.id !== medicineId) {
+          return med;
+        }
+        return {
+          ...med,
+          doses: med.doses.map(dose => {
+            if (dose.slot !== slot) {
+              return dose;
+            }
+            const nextTaken = !dose.takenToday;
+            return {
+              ...dose,
+              takenToday: nextTaken,
+              takenAtLabel: nextTaken ? nowLabel : undefined,
+            };
+          }),
+        };
+      }),
+    };
+  });
+  writeJson(Keys.prescriptions, next);
+  notifyPrescriptionsListeners(next);
+  return next;
+}
+
+export function getPrescriptionAdherence(rx: SavedPrescription): {
+  taken: number;
+  total: number;
+} {
+  let taken = 0;
+  let total = 0;
+  for (const med of rx.medicines) {
+    for (const dose of med.doses) {
+      total += 1;
+      if (dose.takenToday) {
+        taken += 1;
+      }
+    }
+  }
+  return { taken, total };
+}
+
+export function getAllPrescriptionsAdherence(): {
+  taken: number;
+  total: number;
+} {
+  return getPrescriptions().reduce(
+    (acc, rx) => {
+      const counts = getPrescriptionAdherence(rx);
+      return {
+        taken: acc.taken + counts.taken,
+        total: acc.total + counts.total,
+      };
+    },
+    { taken: 0, total: 0 },
+  );
 }

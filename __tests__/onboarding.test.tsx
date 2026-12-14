@@ -137,12 +137,14 @@ describe('Onboarding persistence, care flows, doctors, and i18n', () => {
     const toggled = toggleReminderTaken(reminders[0].id);
     expect(toggled[0].takenToday).toBe(true);
 
+    const initialRxCount = getPrescriptions().length;
+    expect(initialRxCount).toBeGreaterThan(0);
     addPrescription({
       title: 'BP Checkup',
       doctorName: 'Dr. Ananya Reddy',
       scheduleNote: '1 tab after breakfast',
     });
-    expect(getPrescriptions()).toHaveLength(1);
+    expect(getPrescriptions()).toHaveLength(initialRxCount + 1);
   });
 
   test('renders OnboardingScreen, step components, DoctorsScreen, and all 4 tab screens', async () => {

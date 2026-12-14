@@ -14,6 +14,7 @@ import {
   retryBookingSync,
   submitBookingOptimistic,
 } from '../src/features/bookings/services/bookingApi';
+import { DOCTORS } from '../src/features/doctors/data/doctors';
 import { AvailableDoctorsSection } from '../src/features/home/components/AvailableDoctorsSection';
 import { FamilyWellnessSection } from '../src/features/home/components/FamilyWellnessSection';
 import { QuickBookingSheet } from '../src/features/home/components/QuickBookingSheet';
@@ -174,7 +175,7 @@ describe('Doctor Visit navigation & Booking flow', () => {
     const sheetProps = tree.root.findByProps({
       enablePanDownToClose: true,
     }).props;
-    expect(sheetProps.snapPoints).toEqual(['74%']);
+    expect(sheetProps.snapPoints).toEqual(['90%']);
     expect(sheetProps.enableOverDrag).toBe(false);
 
     // Open the bottom sheet -> triggers loading state
@@ -364,6 +365,77 @@ describe('Doctor Visit navigation & Booking flow', () => {
     expect(
       snackbarTexts.some(text => text.includes('3 to 4 business days')),
     ).toBe(true);
+    await ReactTestRenderer.act(async () => {
+      tree.unmount();
+    });
+  });
+
+  test('QuickBookingSheet with initialService=null renders all 10 doctors carousel and switches slots by doctor', async () => {
+    jest.useFakeTimers();
+    const sheetRef = React.createRef<BottomSheetModal>();
+
+    let tree!: ReactTestRenderer.ReactTestRenderer;
+    await ReactTestRenderer.act(async () => {
+      tree = ReactTestRenderer.create(
+        <QuickBookingSheet
+          sheetRef={sheetRef}
+          initialService={null}
+          patientName="Priya"
+          promoApplied={false}
+          onConfirmed={jest.fn()}
+        />,
+      );
+    });
+
+    await ReactTestRenderer.act(async () => {
+      tree.root.findByProps({ enablePanDownToClose: true }).props.onChange(0);
+    });
+    await ReactTestRenderer.act(async () => {
+      jest.advanceTimersByTime(350);
+    });
+
+    expect(
+      tree.root.findByProps({ testID: 'booking-doctors-carousel' }),
+    ).toBeTruthy();
+
+    // All 10 doctors should be rendered as selectable chips
+    for (const doc of DOCTORS) {
+      expect(
+        tree.root.findByProps({ testID: `booking-doctor-chip-${doc.id}` }),
+      ).toBeTruthy();
+    }
+
+    // Select Dr. Rahul Sharma -> afternoon/evening slots load
+    await ReactTestRenderer.act(async () => {
+      tree.root
+        .findByProps({ testID: 'booking-doctor-chip-rahul' })
+        .props.onPress();
+    });
+    await ReactTestRenderer.act(async () => {
+      jest.advanceTimersByTime(350);
+    });
+    expect(
+      tree.root.findByProps({ testID: 'booking-slot-rahul-04:00 PM' }),
+    ).toBeTruthy();
+
+    // Confirm Dr. Rahul Sharma -> dismiss sheet back to carousel or verify booking stored with doctorId
+    await ReactTestRenderer.act(async () => {
+      tree.root.findByProps({ testID: 'confirm-booking-btn' }).props.onPress();
+    });
+    expect(getBookings()[0]?.doctorId).toBe('rahul');
+
+    // Return to select phase and check optimistic badge inside 10-doctor carousel
+    await ReactTestRenderer.act(async () => {
+      tree.root.findByProps({ enablePanDownToClose: true }).props.onDismiss();
+      tree.root.findByProps({ enablePanDownToClose: true }).props.onChange(0);
+    });
+    await ReactTestRenderer.act(async () => {
+      jest.advanceTimersByTime(350);
+    });
+    expect(
+      tree.root.findByProps({ testID: 'booking-doctor-chip-booked-rahul' }),
+    ).toBeTruthy();
+
     await ReactTestRenderer.act(async () => {
       tree.unmount();
     });

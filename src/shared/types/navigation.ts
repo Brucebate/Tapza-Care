@@ -19,4 +19,5 @@ export type RootStackParamList = {
   Onboarding: undefined;
   MainTabs: NavigatorScreenParams<MainTabParamList> | undefined;
   Doctors: undefined;
+  PrescriptionDetail: { prescriptionId: string };
 };

@@ -8,6 +8,7 @@ import {
   CalendarOff,
   Check,
   CheckCircle2,
+  Clock,
   RefreshCw,
 } from 'lucide-react-native';
 import LottieView from 'lottie-react-native';
@@ -23,10 +24,10 @@ import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
   Pressable,
-  ScrollView,
   Text,
   View,
 } from 'react-native';
+import { ScrollView as GestureScrollView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PrimaryButton } from '../../../shared/components/PrimaryButton';
 import {
@@ -38,6 +39,7 @@ import {
 import type { AppLanguage } from '../../../shared/types/navigation';
 import { normalize, normalizeVertical } from '../../../shared/utils/responsive';
 import { Colors, Spacing } from '../../../theme';
+import { useBookings } from '../../bookings/hooks/useBookings';
 import {
   type BookingDateOption,
   fetchAvailableSlots,
@@ -46,6 +48,7 @@ import {
   type SlotOption,
   submitBookingOptimistic,
 } from '../../bookings/services/bookingApi';
+import { DOCTORS, getDoctorField } from '../../doctors/data/doctors';
 import type { ServiceSelectionPayload } from './CategoryServicesSection';
 import {
   sheetBackgroundStyle,
@@ -56,10 +59,11 @@ import {
 const SUCCESS_LOTTIE = require('../../../assets/lottie/successpayment.json');
 const FAILED_LOTTIE = require('../../../assets/lottie/Failed.json');
 
-const BOOKING_SNAP_POINTS = ['74%'];
+const BOOKING_SNAP_POINTS = ['90%'];
 
 type SlotLoadStatus = 'loading' | 'loaded' | 'empty' | 'error';
 type SheetPhase = 'select' | 'success';
+type CareOptionKind = 'consult' | 'lab' | 'vaccine';
 
 interface QuickBookingSheetProps {
   sheetRef: RefObject<BottomSheetModal | null>;
@@ -81,8 +85,8 @@ function renderBackdrop(props: BottomSheetBackdropProps) {
 
 /**
  * Gesture-driven bottom sheet for booking a doctor or service:
- * date picker, async slot loading/empty/error states, instant optimistic confirmation,
- * background mock reconciliation, and Lottie success/failure animations.
+ * care option + 10-doctor carousel (when opened via Book a visit), per-doctor
+ * date picker & async slot states, instant optimistic confirmation, and Lottie animations.
  */
 export function QuickBookingSheet({
   sheetRef,
@@ -93,42 +97,56 @@ export function QuickBookingSheet({
 }: QuickBookingSheetProps) {
   const { t, i18n } = useTranslation();
   const safeAreaInsets = useSafeAreaInsets();
+  const { findDoctorBooking } = useBookings();
   const lang: AppLanguage = i18n.language === 'hi' ? 'hi' : 'en';
   const displayName = patientName.trim() || t('home.defaultPatientName');
 
-  const defaultOptions: ServiceSelectionPayload[] = useMemo(
+  const defaultDoctor = DOCTORS[0];
+
+  const nonConsultOptions: readonly {
+    kind: Exclude<CareOptionKind, 'consult'>;
+    payload: ServiceSelectionPayload;
+  }[] = useMemo(
     () => [
       {
-        title: t('home.bentoDoctorVisitTitle'),
-        subtitle: t('home.bentoDoctorVisitTag'),
-        category: 'consult',
-        fee: 500,
+        kind: 'lab',
+        payload: {
+          title: t('home.categorySpotlight.cbcTitle'),
+          subtitle: t('home.categorySpotlight.cbcSubtitle'),
+          category: 'labTests',
+          fee: 299,
+        },
       },
       {
-        title: t('home.categorySpotlight.cbcTitle'),
-        subtitle: t('home.categorySpotlight.cbcSubtitle'),
-        category: 'labTests',
-        fee: 299,
-      },
-      {
-        title: t('home.categorySpotlight.fluTitle'),
-        subtitle: t('home.categorySpotlight.fluSubtitle'),
-        category: 'vaccine',
-        fee: 799,
+        kind: 'vaccine',
+        payload: {
+          title: t('home.categorySpotlight.fluTitle'),
+          subtitle: t('home.categorySpotlight.fluSubtitle'),
+          category: 'vaccine',
+          fee: 799,
+        },
       },
     ],
     [t],
   );
 
-  const dates: BookingDateOption[] = useMemo(
-    () => getUpcomingBookingDates(lang),
-    [lang],
-  );
-
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [phase, setPhase] = useState<SheetPhase>('select');
+  const [careOptionKind, setCareOptionKind] =
+    useState<CareOptionKind>('consult');
+  const [selectedDoctorId, setSelectedDoctorId] = useState<string>(
+    defaultDoctor.id,
+  );
   const [selectedService, setSelectedService] =
-    useState<ServiceSelectionPayload>(initialService ?? defaultOptions[0]);
+    useState<ServiceSelectionPayload>(
+      initialService ?? {
+        doctorId: defaultDoctor.id,
+        title: getDoctorField(defaultDoctor.name, lang),
+        subtitle: getDoctorField(defaultDoctor.specialty, lang),
+        category: 'consult',
+        fee: defaultDoctor.fee,
+      },
+    );
   const [selectedDateIndex, setSelectedDateIndex] = useState(0);
   const [slotStatus, setSlotStatus] = useState<SlotLoadStatus>('loading');
   const [slots, setSlots] = useState<SlotOption[]>([]);
@@ -147,16 +165,32 @@ export function QuickBookingSheet({
     };
   }, []);
 
+  const dates: BookingDateOption[] = useMemo(
+    () =>
+      getUpcomingBookingDates(
+        lang,
+        7,
+        new Date(),
+        selectedService.doctorId,
+      ),
+    [lang, selectedService.doctorId],
+  );
+
   const activeDate = dates[selectedDateIndex] ?? dates[0];
 
   const loadSlots = useCallback(
-    async (serviceTitle: string, dateOption: BookingDateOption) => {
+    async (
+      doctorId: string | undefined,
+      serviceTitle: string,
+      dateOption: BookingDateOption,
+    ) => {
       const requestId = ++latestRequestId.current;
       setSlotStatus('loading');
       setSelectedSlot(null);
 
       try {
         const available = await fetchAvailableSlots({
+          doctorId,
           serviceTitle,
           dateISO: dateOption.iso,
           offsetDays: dateOption.offsetDays,
@@ -186,20 +220,51 @@ export function QuickBookingSheet({
   useEffect(() => {
     if (initialService) {
       setSelectedService(initialService);
+      setCareOptionKind(
+        initialService.category === 'labTests'
+          ? 'lab'
+          : initialService.category === 'vaccine'
+            ? 'vaccine'
+            : 'consult',
+      );
+      if (initialService.doctorId) {
+        setSelectedDoctorId(initialService.doctorId);
+      }
     } else {
-      setSelectedService(defaultOptions[0]);
+      const doc =
+        DOCTORS.find(item => item.id === defaultDoctor.id) ?? defaultDoctor;
+      setCareOptionKind('consult');
+      setSelectedDoctorId(doc.id);
+      setSelectedService({
+        doctorId: doc.id,
+        title: getDoctorField(doc.name, lang),
+        subtitle: getDoctorField(doc.specialty, lang),
+        category: 'consult',
+        fee: doc.fee,
+      });
     }
     setPhase('select');
     setSelectedDateIndex(0);
     setConfirmedBooking(null);
     confirmedBookingIdRef.current = null;
-  }, [initialService, defaultOptions]);
+  }, [initialService, defaultDoctor, lang]);
 
   useEffect(() => {
     if (isSheetOpen && phase === 'select' && activeDate) {
-      loadSlots(selectedService.title, activeDate);
+      loadSlots(
+        selectedService.doctorId,
+        selectedService.title,
+        activeDate,
+      );
     }
-  }, [isSheetOpen, phase, selectedService.title, activeDate, loadSlots]);
+  }, [
+    isSheetOpen,
+    phase,
+    selectedService.doctorId,
+    selectedService.title,
+    activeDate,
+    loadSlots,
+  ]);
 
   useEffect(() => {
     const unsubscribe = subscribeBookings(allBookings => {
@@ -222,9 +287,60 @@ export function QuickBookingSheet({
   );
   const promoWasUsed = finalFee < selectedService.fee;
 
+  const handleSelectCareOption = (kind: CareOptionKind) => {
+    setCareOptionKind(kind);
+    setSelectedDateIndex(0);
+    if (kind === 'consult') {
+      const doc =
+        DOCTORS.find(item => item.id === selectedDoctorId) ?? defaultDoctor;
+      setSelectedService({
+        doctorId: doc.id,
+        title: getDoctorField(doc.name, lang),
+        subtitle: getDoctorField(doc.specialty, lang),
+        category: 'consult',
+        fee: doc.fee,
+      });
+      return;
+    }
+    const found = nonConsultOptions.find(opt => opt.kind === kind);
+    if (found) {
+      setSelectedService(found.payload);
+    }
+  };
+
+  const handleSelectDoctor = (doctorId: string) => {
+    const doc = DOCTORS.find(item => item.id === doctorId);
+    if (!doc) {
+      return;
+    }
+    setCareOptionKind('consult');
+    setSelectedDoctorId(doc.id);
+    setSelectedService({
+      doctorId: doc.id,
+      title: getDoctorField(doc.name, lang),
+      subtitle: getDoctorField(doc.specialty, lang),
+      category: 'consult',
+      fee: doc.fee,
+    });
+    const doctorDates = getUpcomingBookingDates(
+      lang,
+      7,
+      new Date(),
+      doc.id,
+    );
+    const firstAvailableIndex = doctorDates.findIndex(d => d.hasAvailability);
+    setSelectedDateIndex(firstAvailableIndex >= 0 ? firstAvailableIndex : 0);
+  };
+
   const handleJumpNextOpenDay = () => {
-    const nextIdx = (selectedDateIndex + 1) % dates.length;
-    setSelectedDateIndex(nextIdx);
+    for (let step = 1; step <= dates.length; step += 1) {
+      const idx = (selectedDateIndex + step) % dates.length;
+      if (dates[idx]?.hasAvailability) {
+        setSelectedDateIndex(idx);
+        return;
+      }
+    }
+    setSelectedDateIndex((selectedDateIndex + 1) % dates.length);
   };
 
   const handleConfirm = () => {
@@ -345,7 +461,13 @@ export function QuickBookingSheet({
           <Pressable
             testID="booking-slots-retry-btn"
             accessibilityRole="button"
-            onPress={() => loadSlots(selectedService.title, activeDate)}
+            onPress={() =>
+              loadSlots(
+                selectedService.doctorId,
+                selectedService.title,
+                activeDate,
+              )
+            }
             style={({ pressed }) => [
               styles.errorRetryBtn,
               pressed && styles.pressed,
@@ -537,13 +659,32 @@ export function QuickBookingSheet({
                   {t('home.sheets.serviceTypeLabel')}
                 </Text>
                 <View style={styles.pillsRow}>
-                  {defaultOptions.map(option => {
-                    const isActive = selectedService.title === option.title;
+                  <Pressable
+                    testID="booking-care-consult"
+                    accessibilityRole="button"
+                    onPress={() => handleSelectCareOption('consult')}
+                    style={[
+                      styles.pill,
+                      careOptionKind === 'consult' && styles.pillActive,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.pillText,
+                        careOptionKind === 'consult' && styles.pillTextActive,
+                      ]}
+                    >
+                      {t('home.bentoDoctorVisitTitle')}
+                    </Text>
+                  </Pressable>
+                  {nonConsultOptions.map(option => {
+                    const isActive = careOptionKind === option.kind;
                     return (
                       <Pressable
-                        key={option.title}
+                        key={option.kind}
+                        testID={`booking-care-${option.kind}`}
                         accessibilityRole="button"
-                        onPress={() => setSelectedService(option)}
+                        onPress={() => handleSelectCareOption(option.kind)}
                         style={[styles.pill, isActive && styles.pillActive]}
                       >
                         <Text
@@ -552,18 +693,130 @@ export function QuickBookingSheet({
                             isActive && styles.pillTextActive,
                           ]}
                         >
-                          {option.title}
+                          {option.payload.title}
                         </Text>
                       </Pressable>
                     );
                   })}
                 </View>
+
+                {careOptionKind === 'consult' ? (
+                  <>
+                    <Text style={styles.fieldLabel}>
+                      {t('home.sheets.chooseDoctorLabel', {
+                        count: DOCTORS.length,
+                      })}
+                    </Text>
+                    <GestureScrollView
+                      horizontal
+                      nestedScrollEnabled
+                      testID="booking-doctors-carousel"
+                      showsHorizontalScrollIndicator={false}
+                      contentContainerStyle={styles.doctorsScrollContent}
+                    >
+                      {DOCTORS.map(doc => {
+                        const isSelected = selectedDoctorId === doc.id;
+                        const docName = getDoctorField(doc.name, lang);
+                        const docSpecialty = getDoctorField(
+                          doc.specialty,
+                          lang,
+                        );
+                        const docBooking = findDoctorBooking(doc.id, [
+                          doc.name.en,
+                          doc.name.hi,
+                        ]);
+                        const docPending =
+                          docBooking?.status === 'pending_sync';
+
+                        return (
+                          <Pressable
+                            key={doc.id}
+                            testID={`booking-doctor-chip-${doc.id}`}
+                            accessibilityRole="button"
+                            onPress={() => handleSelectDoctor(doc.id)}
+                            style={[
+                              styles.doctorChipCard,
+                              isSelected && styles.doctorChipCardActive,
+                            ]}
+                          >
+                            <View>
+                              <Text
+                                numberOfLines={1}
+                                style={[
+                                  styles.doctorChipName,
+                                  isSelected && styles.doctorChipTextActive,
+                                ]}
+                              >
+                                {docName}
+                              </Text>
+                              <Text
+                                numberOfLines={1}
+                                style={[
+                                  styles.doctorChipSpecialty,
+                                  isSelected && styles.doctorChipSubtextActive,
+                                ]}
+                              >
+                                {docSpecialty}
+                              </Text>
+                            </View>
+
+                            <Text
+                              numberOfLines={1}
+                              style={[
+                                styles.doctorChipMeta,
+                                isSelected && styles.doctorChipSubtextActive,
+                              ]}
+                            >
+                              {`${t('doctorsScreen.experienceLabel', {
+                                years: doc.experienceYears,
+                              })} · ₹${doc.fee}`}
+                            </Text>
+
+                            {docBooking ? (
+                              <View
+                                testID={`booking-doctor-chip-booked-${doc.id}`}
+                                style={[
+                                  styles.doctorChipStatusPill,
+                                  docPending && styles.doctorChipStatusPending,
+                                ]}
+                              >
+                                {docPending ? (
+                                  <Clock
+                                    size={normalize(12)}
+                                    color={Colors.warning}
+                                  />
+                                ) : (
+                                  <CheckCircle2
+                                    size={normalize(12)}
+                                    color={Colors.success}
+                                  />
+                                )}
+                                <Text
+                                  style={[
+                                    styles.doctorChipStatusText,
+                                    docPending &&
+                                      styles.doctorChipStatusTextPending,
+                                  ]}
+                                >
+                                  {docPending
+                                    ? t('home.confirmingCta')
+                                    : t('home.bookedCta')}
+                                </Text>
+                              </View>
+                            ) : null}
+                          </Pressable>
+                        );
+                      })}
+                    </GestureScrollView>
+                  </>
+                ) : null}
               </>
             ) : null}
 
             <Text style={styles.fieldLabel}>{t('home.sheets.dateLabel')}</Text>
-            <ScrollView
+            <GestureScrollView
               horizontal
+              nestedScrollEnabled
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={styles.datesScrollContent}
             >
@@ -577,6 +830,9 @@ export function QuickBookingSheet({
                     onPress={() => setSelectedDateIndex(index)}
                     style={[
                       styles.dateCard,
+                      !dateOption.hasAvailability &&
+                        !isActive &&
+                        styles.dateCardMuted,
                       isActive && styles.dateCardActive,
                     ]}
                   >
@@ -599,7 +855,7 @@ export function QuickBookingSheet({
                   </Pressable>
                 );
               })}
-            </ScrollView>
+            </GestureScrollView>
 
             <Text style={styles.fieldLabel}>{t('home.sheets.slotLabel')}</Text>
             {renderSlotSection()}

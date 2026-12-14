@@ -150,6 +150,7 @@ export const en = {
       bookingTitle: 'Confirm care booking',
       bookingSubtitle: 'Select a convenient slot and confirm for {{name}}.',
       serviceTypeLabel: 'Care option',
+      chooseDoctorLabel: 'Choose a doctor ({{count}})',
       dateLabel: 'Select date',
       slotLabel: 'Available time slots',
       loadingSlots: 'Checking open slots...',
@@ -251,7 +252,27 @@ export const en = {
   prescriptions: {
     badge: 'Digital records',
     title: 'Your prescriptions',
-    subtitle: 'View doctor notes, active medicines, and dosage schedules.',
+    subtitle: 'Open any prescription to follow its morning, afternoon, and night schedule.',
+    adherenceTitle: "Today's medicine schedule",
+    adherenceCount: '{{taken}} of {{total}} doses taken',
+    medicineCount: '{{count}} medicines',
+    medicineCountSingle: '1 medicine',
+    dosesBadge: '{{taken}}/{{total}} taken',
+    openScheduleCta: 'View schedule',
+    detailTitle: 'Medicine schedule',
+    notFoundTitle: 'Prescription not found',
+    morningHeader: 'Morning · 08:00 AM',
+    afternoonHeader: 'Afternoon · 01:00 PM',
+    nightHeader: 'Night · 09:00 PM',
+    emptyMorning: 'No morning doses in this prescription',
+    emptyAfternoon: 'No afternoon doses in this prescription',
+    emptyNight: 'No night doses in this prescription',
+    tapToMarkTaken: 'Tap to mark taken',
+    takenAtTime: 'Taken at {{time}}',
+    rxSlotsLabel: 'Schedule slots',
+    rxMedicinePlaceholder: 'Medicine & dosage (e.g., Metformin 500mg)',
+    syncedFromRx: 'From prescriptions',
+    customReminders: 'Quick reminders',
     emptyTitle: 'No prescriptions added',
     emptyDescription:
       'Save a prescription to keep morning, afternoon, and night reminders in sync.',
@@ -416,6 +437,7 @@ export type TranslationSchema = {
       bookingTitle: string;
       bookingSubtitle: string;
       serviceTypeLabel: string;
+      chooseDoctorLabel: string;
       dateLabel: string;
       slotLabel: string;
       loadingSlots: string;
@@ -512,6 +534,26 @@ export type TranslationSchema = {
     badge: string;
     title: string;
     subtitle: string;
+    adherenceTitle: string;
+    adherenceCount: string;
+    medicineCount: string;
+    medicineCountSingle: string;
+    dosesBadge: string;
+    openScheduleCta: string;
+    detailTitle: string;
+    notFoundTitle: string;
+    morningHeader: string;
+    afternoonHeader: string;
+    nightHeader: string;
+    emptyMorning: string;
+    emptyAfternoon: string;
+    emptyNight: string;
+    tapToMarkTaken: string;
+    takenAtTime: string;
+    rxSlotsLabel: string;
+    rxMedicinePlaceholder: string;
+    syncedFromRx: string;
+    customReminders: string;
     emptyTitle: string;
     emptyDescription: string;
     addRxCta: string;

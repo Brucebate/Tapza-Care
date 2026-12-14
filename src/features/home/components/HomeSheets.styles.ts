@@ -21,8 +21,8 @@ export const sheetHandleIndicatorStyle = {
 export const styles = StyleSheet.create({
   content: {
     paddingHorizontal: normalize(Spacing.pageMargin),
-    paddingTop: normalizeVertical(Spacing.sm),
-    gap: normalizeVertical(Spacing.md),
+    paddingTop: normalizeVertical(Spacing.xs),
+    gap: normalizeVertical(Spacing.sm),
   },
   header: {
     gap: normalizeVertical(2),
@@ -171,6 +171,69 @@ export const styles = StyleSheet.create({
   datesScrollContent: {
     gap: normalize(Spacing.sm),
     paddingVertical: normalizeVertical(Spacing.xs),
+  },
+  doctorsScrollContent: {
+    gap: normalize(Spacing.sm),
+    paddingVertical: normalizeVertical(Spacing.xs),
+  },
+  doctorChipCard: {
+    width: normalize(140),
+    minHeight: Math.max(44, normalizeVertical(76)),
+    padding: normalize(Spacing.sm),
+    borderRadius: normalize(Radii.md),
+    backgroundColor: Colors.surfaceMint,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    justifyContent: 'space-between',
+    gap: normalizeVertical(Spacing.xs),
+  },
+  doctorChipCardActive: {
+    backgroundColor: Colors.primary,
+    borderColor: Colors.primary,
+  },
+  doctorChipName: {
+    ...responsiveText(Typography.cardTitleCompact),
+    color: Colors.textPrimary,
+  },
+  doctorChipSpecialty: {
+    ...responsiveText(Typography.label),
+    color: Colors.primaryDark,
+  },
+  doctorChipMeta: {
+    ...responsiveText(Typography.label),
+    ...Typography.tabularNumbers,
+    color: Colors.textSecondary,
+  },
+  doctorChipTextActive: {
+    color: Colors.onPrimary,
+  },
+  doctorChipSubtextActive: {
+    color: Colors.secondary,
+  },
+  doctorChipStatusPill: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: normalize(Spacing.xs),
+    backgroundColor: Colors.successSoft,
+    borderRadius: Radii.full,
+    paddingHorizontal: normalize(Spacing.sm),
+    paddingVertical: normalizeVertical(2),
+  },
+  doctorChipStatusPending: {
+    backgroundColor: Colors.warningSoft,
+  },
+  doctorChipStatusText: {
+    ...responsiveText(Typography.label),
+    color: Colors.success,
+  },
+  doctorChipStatusTextPending: {
+    color: Colors.warning,
+  },
+  dateCardMuted: {
+    backgroundColor: Colors.surfaceSubtle,
+    borderColor: Colors.border,
+    opacity: 0.72,
   },
   dateCard: {
     minWidth: Math.max(44, normalize(62)),

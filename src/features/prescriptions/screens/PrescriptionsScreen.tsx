@@ -5,19 +5,32 @@ import {
   BottomSheetScrollView,
   BottomSheetTextInput,
 } from '@gorhom/bottom-sheet';
-import { useFocusEffect } from '@react-navigation/native';
-import { ClipboardPlus, Plus } from 'lucide-react-native';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
+import {
+  NavigationContext,
+  useFocusEffect,
+} from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { ChevronRight, ClipboardPlus, Plus, Trash2 } from 'lucide-react-native';
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PrimaryButton } from '../../../shared/components/PrimaryButton';
 import {
   addPrescription,
+  getAllPrescriptionsAdherence,
+  getPrescriptionAdherence,
   getPrescriptions,
+  type ReminderSlot,
   removePrescription,
   type SavedPrescription,
+  subscribePrescriptions,
 } from '../../../shared/storage/careData';
+import type {
+  MainTabParamList,
+  RootStackParamList,
+} from '../../../shared/types/navigation';
 import { normalize, normalizeVertical } from '../../../shared/utils/responsive';
 import { Colors, Spacing } from '../../../theme';
 import {
@@ -26,6 +39,10 @@ import {
   styles as sheetStyles,
 } from '../../home/components/HomeSheets.styles';
 import { styles } from './PrescriptionsScreen.styles';
+
+type Props = Partial<BottomTabScreenProps<MainTabParamList, 'Prescriptions'>>;
+
+const ALL_SLOTS: readonly ReminderSlot[] = ['morning', 'afternoon', 'night'];
 
 function renderBackdrop(props: BottomSheetBackdropProps) {
   return (
@@ -38,20 +55,33 @@ function renderBackdrop(props: BottomSheetBackdropProps) {
 }
 
 /**
- * Prescriptions tab screen displaying MMKV-saved prescriptions and add modal.
+ * Prescriptions tab screen displaying MMKV prescriptions, daily adherence summary,
+ * navigation to each prescription's Morning/Afternoon/Night detail schedule, and Add Rx modal.
  */
-export function PrescriptionsScreen() {
+export function PrescriptionsScreen({ navigation }: Props) {
   const { t } = useTranslation();
   const safeAreaInsets = useSafeAreaInsets();
+  const contextNavigation = useContext(NavigationContext);
   const sheetRef = useRef<BottomSheetModal>(null);
-  const snapPoints = useMemo(() => ['58%', '85%'], []);
+  const snapPoints = useMemo(() => ['70%', '90%'], []);
 
   const [prescriptions, setPrescriptions] = useState<SavedPrescription[]>(() =>
     getPrescriptions(),
   );
   const [title, setTitle] = useState('');
   const [doctorName, setDoctorName] = useState('');
+  const [medicineLabel, setMedicineLabel] = useState('');
   const [scheduleNote, setScheduleNote] = useState('');
+  const [selectedSlots, setSelectedSlots] = useState<ReminderSlot[]>([
+    'morning',
+  ]);
+
+  useEffect(() => {
+    setPrescriptions(getPrescriptions());
+    return subscribePrescriptions(next => {
+      setPrescriptions(next);
+    });
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
@@ -59,21 +89,72 @@ export function PrescriptionsScreen() {
     }, []),
   );
 
+  const totalAdherence = getAllPrescriptionsAdherence();
+  const adherencePercent =
+    totalAdherence.total > 0
+      ? Math.round((totalAdherence.taken / totalAdherence.total) * 100)
+      : 0;
+  const allComplete =
+    totalAdherence.total > 0 && totalAdherence.taken === totalAdherence.total;
+
+  const handleToggleSlot = (slot: ReminderSlot) => {
+    setSelectedSlots(prev => {
+      if (prev.includes(slot)) {
+        return prev.length > 1 ? prev.filter(s => s !== slot) : prev;
+      }
+      return ALL_SLOTS.filter(s => s === slot || prev.includes(s));
+    });
+  };
+
+  const handleOpenPrescription = (prescriptionId: string) => {
+    const activeNav = navigation ?? contextNavigation;
+    const rootNav =
+      activeNav?.getParent<NativeStackNavigationProp<RootStackParamList>>();
+    if (rootNav) {
+      rootNav.navigate('PrescriptionDetail', { prescriptionId });
+      return;
+    }
+    (activeNav as NativeStackNavigationProp<RootStackParamList> | undefined)?.navigate(
+      'PrescriptionDetail',
+      { prescriptionId },
+    );
+  };
+
   const handleSave = () => {
     const trimmedTitle = title.trim();
     if (!trimmedTitle) {
       return;
     }
-    setPrescriptions(
-      addPrescription({
-        title: trimmedTitle,
-        doctorName: doctorName.trim() || t('home.doctors.ananyaName'),
-        scheduleNote: scheduleNote.trim() || t('home.sheets.slotsShort.morning'),
-      }),
-    );
+    const medText = medicineLabel.trim() || trimmedTitle;
+    const noteText =
+      scheduleNote.trim() || t('home.sheets.slotsShort.morning');
+    const slotSummary = selectedSlots
+      .map(s => t(`home.sheets.slotsShort.${s}`))
+      .join(' · ');
+
+    addPrescription({
+      title: trimmedTitle,
+      doctorName: doctorName.trim() || t('home.doctors.ananyaName'),
+      scheduleNote: slotSummary,
+      medicines: [
+        {
+          id: `med_${Date.now()}`,
+          name: medText,
+          dosage: '1 dose',
+          doses: selectedSlots.map(slot => ({
+            slot,
+            instruction: noteText,
+            takenToday: false,
+          })),
+        },
+      ],
+    });
+
     setTitle('');
     setDoctorName('');
+    setMedicineLabel('');
     setScheduleNote('');
+    setSelectedSlots(['morning']);
     sheetRef.current?.dismiss();
   };
 
@@ -99,6 +180,31 @@ export function PrescriptionsScreen() {
           <Text style={styles.subtitle}>{t('prescriptions.subtitle')}</Text>
         </View>
 
+        {totalAdherence.total > 0 ? (
+          <View testID="rx-summary-banner" style={styles.summaryCard}>
+            <View style={styles.summaryRow}>
+              <Text style={styles.summaryTitle}>
+                {t('prescriptions.adherenceTitle')}
+              </Text>
+              <Text style={styles.summaryCount}>
+                {t('prescriptions.adherenceCount', {
+                  taken: totalAdherence.taken,
+                  total: totalAdherence.total,
+                })}
+              </Text>
+            </View>
+            <View style={styles.progressTrack}>
+              <View
+                style={[
+                  styles.progressFill,
+                  allComplete && styles.progressFillComplete,
+                  { width: `${adherencePercent}%` },
+                ]}
+              />
+            </View>
+          </View>
+        ) : null}
+
         <View style={styles.addWrapper}>
           <PrimaryButton
             label={t('prescriptions.addRxCta')}
@@ -121,27 +227,112 @@ export function PrescriptionsScreen() {
           </View>
         ) : (
           <View style={styles.listContent}>
-            {prescriptions.map(item => (
-              <View key={item.id} style={styles.rxCard}>
-                <View style={styles.rxHeader}>
-                  <Text style={styles.rxTitle}>{item.title}</Text>
-                </View>
-                <Text style={styles.rxDoctor}>{item.doctorName}</Text>
-                <Text style={styles.rxSchedule}>{item.scheduleNote}</Text>
+            {prescriptions.map(item => {
+              const adherence = getPrescriptionAdherence(item);
+              const cardComplete =
+                adherence.total > 0 && adherence.taken === adherence.total;
+              const activeSlots = ALL_SLOTS.filter(slot =>
+                item.medicines.some(med =>
+                  med.doses.some(dose => dose.slot === slot),
+                ),
+              );
+              const metaLine = [
+                item.doctorName,
+                item.specialty,
+                item.issuedDateLabel,
+              ]
+                .filter(Boolean)
+                .join(' · ');
+
+              return (
                 <Pressable
+                  key={item.id}
+                  testID={`rx-card-${item.id}`}
                   accessibilityRole="button"
-                  onPress={() => handleRemove(item.id)}
+                  onPress={() => handleOpenPrescription(item.id)}
                   style={({ pressed }) => [
-                    styles.removeButton,
+                    styles.rxCard,
                     pressed && styles.pressed,
                   ]}
                 >
-                  <Text style={styles.removeButtonText}>
-                    {t('prescriptions.removeCta')}
-                  </Text>
+                  <View style={styles.rxHeader}>
+                    <View style={styles.rxTitleBlock}>
+                      <Text style={styles.rxTitle}>{item.title}</Text>
+                      <Text numberOfLines={1} style={styles.rxDoctor}>
+                        {metaLine}
+                      </Text>
+                    </View>
+                    <Pressable
+                      testID={`rx-delete-${item.id}`}
+                      accessibilityRole="button"
+                      accessibilityLabel={t('prescriptions.removeCta')}
+                      onPress={() => handleRemove(item.id)}
+                      style={({ pressed }) => [
+                        styles.deleteIconBtn,
+                        pressed && styles.pressed,
+                      ]}
+                    >
+                      <Trash2
+                        size={normalize(18)}
+                        color={Colors.textSecondary}
+                      />
+                    </Pressable>
+                  </View>
+
+                  <View style={styles.slotTagsRow}>
+                    {activeSlots.map(slot => (
+                      <View key={slot} style={styles.slotTag}>
+                        <Text style={styles.slotTagText}>
+                          {t(`home.sheets.slotsShort.${slot}`)}
+                        </Text>
+                      </View>
+                    ))}
+                  </View>
+
+                  <View style={styles.rxFooterRow}>
+                    <View style={styles.footerBadges}>
+                      <View style={styles.medCountPill}>
+                        <Text style={styles.medCountText}>
+                          {item.medicines.length === 1
+                            ? t('prescriptions.medicineCountSingle')
+                            : t('prescriptions.medicineCount', {
+                                count: item.medicines.length,
+                              })}
+                        </Text>
+                      </View>
+                      <View
+                        style={[
+                          styles.adherencePill,
+                          cardComplete && styles.adherencePillComplete,
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.adherencePillText,
+                            cardComplete && styles.adherencePillTextComplete,
+                          ]}
+                        >
+                          {t('prescriptions.dosesBadge', {
+                            taken: adherence.taken,
+                            total: adherence.total,
+                          })}
+                        </Text>
+                      </View>
+                    </View>
+
+                    <View style={styles.openLinkRow}>
+                      <Text style={styles.openLinkText}>
+                        {t('prescriptions.openScheduleCta')}
+                      </Text>
+                      <ChevronRight
+                        size={normalize(16)}
+                        color={Colors.primary}
+                      />
+                    </View>
+                  </View>
                 </Pressable>
-              </View>
-            ))}
+              );
+            })}
           </View>
         )}
       </ScrollView>
@@ -193,12 +384,45 @@ export function PrescriptionsScreen() {
             style={sheetStyles.textInput}
           />
           <BottomSheetTextInput
+            value={medicineLabel}
+            onChangeText={setMedicineLabel}
+            placeholder={t('prescriptions.rxMedicinePlaceholder')}
+            placeholderTextColor={Colors.textSecondary}
+            style={sheetStyles.textInput}
+          />
+          <BottomSheetTextInput
             value={scheduleNote}
             onChangeText={setScheduleNote}
             placeholder={t('home.sheets.rxSchedulePlaceholder')}
             placeholderTextColor={Colors.textSecondary}
             style={sheetStyles.textInput}
           />
+
+          <Text style={sheetStyles.fieldLabel}>
+            {t('prescriptions.rxSlotsLabel')}
+          </Text>
+          <View style={sheetStyles.pillsRow}>
+            {ALL_SLOTS.map(slotKey => {
+              const isActive = selectedSlots.includes(slotKey);
+              return (
+                <Pressable
+                  key={slotKey}
+                  accessibilityRole="button"
+                  onPress={() => handleToggleSlot(slotKey)}
+                  style={[sheetStyles.pill, isActive && sheetStyles.pillActive]}
+                >
+                  <Text
+                    style={[
+                      sheetStyles.pillText,
+                      isActive && sheetStyles.pillTextActive,
+                    ]}
+                  >
+                    {t(`home.sheets.slotsShort.${slotKey}`)}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
 
           <PrimaryButton
             label={t('home.sheets.saveRxCta')}

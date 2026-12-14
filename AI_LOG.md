@@ -168,12 +168,28 @@ This log tracks the prompts and architectural decisions that shaped **Tapza Care
 - **Outcome:**
   - Wired `FamilyWellnessSection` (`bento-doctor-visit-btn`) to `DoctorsScreen` via `HomeScreen.tsx`, and updated `RootStackParamList` (`MainTabs`) so `DoctorsScreen` navigates cleanly to `Bookings` on **View bookings**.
   - Added `src/features/bookings/services/bookingApi.ts` + extended `CareBooking` and pub/sub (`subscribeBookings`, `addOptimisticBooking`, `updateBookingStatus`) in `src/shared/storage/careData.ts`.
-  - Upgraded `QuickBookingSheet.tsx` (+ `HomeSheets.styles.ts`) with `@gorhom/bottom-sheet` snap points (`['74%', '92%']`), 7-day horizontal date picker, slot `loading` skeleton, `empty` + jump-to-next-day CTA, `error` with `Failed.json` Lottie + retry CTA, and `0 ms` optimistic confirmation view playing `successpayment.json` Lottie while reconciling (`pending_sync` → `confirmed` or `sync_failed`).
+  - Upgraded `QuickBookingSheet.tsx` (+ `HomeSheets.styles.ts`) with `@gorhom/bottom-sheet` snap points (`['90%']`, `enableOverDrag={false}`), gesture-handler horizontal 10-doctor carousel (`ScrollView` from `react-native-gesture-handler` with `nestedScrollEnabled` so all 10 doctors scroll smoothly inside the bottom sheet) when opened from **Book a visit**, per-doctor availability dates & time slots in `bookingApi.ts`, slot `loading` skeleton, `empty` + jump-to-next-day CTA, `error` with `Failed.json` Lottie + retry CTA, and `0 ms` optimistic confirmation view playing `successpayment.json` Lottie while reconciling (`pending_sync` → `confirmed` or `sync_failed`).
   - Upgraded `BookingsScreen.tsx` (+ `.styles.ts`) with pull-to-refresh loading, empty state, live status pills, and failed-sync retry actions; added `CancelBookingModal.tsx` (Reanimated confirmation popup on cancel) + animated 3–4 business days refund snackbar; updated `AvailableDoctorsSection` and `DoctorsScreen` via shared `useBookings` hook so booked doctors update optimistically; locked `QuickBookingSheet` to `['74%']` (`enableOverDrag={false}`); wired bundled `src/assets/lottie/stealdeal.json` into the Family Wellness **Steal Deals** card; localized EN/HI keys; mocked `lottie-react-native` & `react-native-safe-area-context` in `jest/setup.js`; added `__tests__/booking.test.tsx`.
 - **Rejected / Corrected:**
   - **Reused bundled `successpayment.json` and `Failed.json` from `src/assets/lottie/` instead of hand-coding custom Lottie JSON:** Guarantees exact visual match to provided brand animations and offline playback.
   - **Pub/sub (`subscribeBookings`) alongside MMKV persistence:** Keeps `QuickBookingSheet` and `BookingsScreen` synchronized immediately when background mock reconciliation settles without polling or extra state libraries.
 - **Verified:** Pending user run of `npx tsc --noEmit`, `npm run lint`, and `npm test` after final assertion cleanup in `__tests__/booking.test.tsx`. Native Android/iOS builds were not run.
+
+---
+
+---
+
+## 12. Prescriptions List & Morning / Afternoon / Night Dose Schedule
+
+- **Prompt / Intent:** Upgrade Prescriptions & Reminders so users can view a list of prescriptions, open any prescription to see its medicines grouped into a **Morning / Afternoon / Night** schedule, and mark doses as taken.
+- **Outcome:**
+  - Extended `SavedPrescription` with `PrescribedMedicine[]` and `MedicineDose[]` (`morning` / `afternoon` / `night`, `takenToday`, `takenAtLabel`), seeded 3 realistic default prescriptions (`Hypertension & Lipid Control`, `Seasonal Viral & Fever Care`, `Bone & Vitamin D Support`), and added `subscribePrescriptions`, `togglePrescriptionDose`, and adherence helpers in `src/shared/storage/careData.ts`.
+  - Built `src/features/prescriptions/screens/PrescriptionDetailScreen.tsx` (+ `.styles.ts`), exported from `src/features/prescriptions/index.ts`, and registered `PrescriptionDetail` in `RootNavigator.tsx` & `src/shared/types/navigation.ts`.
+  - Upgraded `PrescriptionsScreen.tsx` (+ `.styles.ts`) with a daily dose adherence progress card, clickable prescription cards showing slot tags & adherence pills, and Morning/Afternoon/Night timing selector chips in the **Add prescription** sheet.
+  - Synced `RemindersSheet.tsx` with active prescription doses via `subscribePrescriptions` + `togglePrescriptionDose` alongside quick custom reminders, localized EN/HI copy, and added `__tests__/prescriptions.test.tsx`.
+- **Rejected / Corrected:**
+  - **Dedicated `PrescriptionDetailScreen` stack screen + `NavigationContext` fallback in `PrescriptionsScreen`:** Gives Morning / Afternoon / Night timelines roomy touch targets (`>= 44×44`) while keeping standalone unit tests (`<PrescriptionsScreen />`) working cleanly without wrapping in a navigator.
+- **Verified:** Pending user run of `npx tsc --noEmit`, `npm run lint`, and `npm test`. Native Android/iOS builds were not run.
 
 ---
 
