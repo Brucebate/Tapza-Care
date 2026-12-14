@@ -19,6 +19,10 @@ if (!i18n.isInitialized) {
       escapeValue: false,
     },
   });
+} else {
+  // Keep translation bundles up to date during Fast Refresh / HMR.
+  i18n.addResourceBundle('en', 'translation', en, true, true);
+  i18n.addResourceBundle('hi', 'translation', hi, true, true);
 }
 
 export async function changeAppLanguage(language: AppLanguage): Promise<void> {

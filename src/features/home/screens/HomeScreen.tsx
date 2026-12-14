@@ -1,4 +1,4 @@
-import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { Globe, HeartPulse, RotateCcw } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { Pressable, Text, View } from 'react-native';
@@ -7,13 +7,13 @@ import { changeAppLanguage } from '../../../shared/i18n';
 import { getPatientName, resetOnboarding } from '../../../shared/storage/mmkv';
 import type {
   AppLanguage,
-  RootStackParamList,
+  MainTabParamList,
 } from '../../../shared/types/navigation';
 import { normalize, normalizeVertical } from '../../../shared/utils/responsive';
 import { Colors, Spacing } from '../../../theme';
 import { styles } from './HomeScreen.styles';
 
-type Props = NativeStackScreenProps<RootStackParamList, 'Home'>;
+type Props = BottomTabScreenProps<MainTabParamList, 'Home'>;
 
 /**
  * Localized Home screen greeting the onboarded patient using Instrument Serif
@@ -32,7 +32,7 @@ export function HomeScreen({ navigation }: Props) {
 
   const handleEditOnboarding = () => {
     resetOnboarding();
-    navigation.reset({
+    navigation.getParent()?.reset({
       index: 0,
       routes: [{ name: 'Onboarding' }],
     });
@@ -43,8 +43,8 @@ export function HomeScreen({ navigation }: Props) {
       style={[
         styles.container,
         {
-          paddingTop: safeAreaInsets.top + normalizeVertical(Spacing.xxl),
-          paddingBottom: safeAreaInsets.bottom + normalizeVertical(Spacing.xxl),
+          paddingTop: safeAreaInsets.top + normalizeVertical(Spacing.lg),
+          paddingBottom: safeAreaInsets.bottom + normalizeVertical(96),
         },
       ]}
     >

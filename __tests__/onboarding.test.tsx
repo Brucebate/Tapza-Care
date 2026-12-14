@@ -4,12 +4,15 @@
 
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
+import { BookingsScreen } from '../src/features/bookings';
 import { HomeScreen } from '../src/features/home';
 import {
   OnboardingScreen,
   OnboardingSetupContent,
   OnboardingWelcomeContent,
 } from '../src/features/onboarding';
+import { PrescriptionsScreen } from '../src/features/prescriptions';
+import { ProfileScreen } from '../src/features/profile';
 import i18n, { changeAppLanguage } from '../src/shared/i18n';
 import {
   getPatientProfile,
@@ -31,7 +34,9 @@ function createMockNavigation() {
     canGoBack: jest.fn(() => true),
     isFocused: jest.fn(() => true),
     getId: jest.fn(),
-    getParent: jest.fn(),
+    getParent: jest.fn(() => ({
+      reset: jest.fn(),
+    })),
     getState: jest.fn(),
     setParams: jest.fn(),
     replace: jest.fn(),
@@ -48,7 +53,7 @@ const mockRoute = {
   name: 'Onboarding',
 } as never;
 
-describe('Onboarding persistence and i18n', () => {
+describe('Onboarding persistence, i18n, and main tabs', () => {
   beforeEach(async () => {
     storage.clearAll();
     await changeAppLanguage('en');
@@ -78,14 +83,14 @@ describe('Onboarding persistence and i18n', () => {
     expect(i18n.language).toBe('en');
     await changeAppLanguage('hi');
     expect(i18n.language).toBe('hi');
-    expect(i18n.t('onboardingWelcome.cta')).toBe('शुरू करें');
+    expect(i18n.t('tabs.prescriptions')).toBe('नुस्खे');
 
     await changeAppLanguage('en');
     expect(i18n.language).toBe('en');
-    expect(i18n.t('onboardingWelcome.cta')).toBe('Get started');
+    expect(i18n.t('tabs.prescriptions')).toBe('Prescriptions');
   });
 
-  test('renders unified OnboardingScreen, its step components, and HomeScreen', async () => {
+  test('renders OnboardingScreen, step components, and all 4 tab screens', async () => {
     const navigation = createMockNavigation();
 
     await ReactTestRenderer.act(async () => {
@@ -116,6 +121,11 @@ describe('Onboarding persistence and i18n', () => {
     await ReactTestRenderer.act(async () => {
       ReactTestRenderer.create(
         <HomeScreen navigation={navigation} route={mockRoute} />,
+      );
+      ReactTestRenderer.create(<BookingsScreen />);
+      ReactTestRenderer.create(<PrescriptionsScreen />);
+      ReactTestRenderer.create(
+        <ProfileScreen navigation={navigation} route={mockRoute} />,
       );
     });
   });

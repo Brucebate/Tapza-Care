@@ -45,6 +45,9 @@ jest.mock('react-native-reanimated', () => {
     withTiming: toValue => toValue,
     withSpring: toValue => toValue,
     runOnJS: fn => fn,
+    Easing: {
+      bezier: () => () => 0,
+    },
     FadeInDown: createEnteringMock(),
     FadeIn: createEnteringMock(),
   };

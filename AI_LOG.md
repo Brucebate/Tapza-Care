@@ -99,4 +99,13 @@ This log tracks the prompts and architectural decisions that shaped **Tapza Care
 
 ---
 
-<!-- Add new sections below as you build navigation, storage, screens, and features. -->
+## 7. Floating 4-Tab Bottom Navigation (`Home`, `Bookings`, `Prescriptions`, `Profile`)
+
+- **Prompt / Intent:** Add a floating bottom tab bar with 4 tabs (Home, Bookings, Prescriptions, Profile), increased pill border radius (`45`), and healthcare-appropriate Lucide icons.
+- **Outcome:**
+  - Added `Radii.floatingTab` (`45`) in `src/theme/radii.ts` and `Typography.tabLabel` in `src/theme/typography.ts`.
+  - Created custom `FloatingTabBar` (`src/navigation/components/FloatingTabBar.tsx` + `.styles.ts`) with `HouseHeart`, `CalendarClock`, `ClipboardPlus`, and `CircleUserRound` icons, active mint pill highlight (`Colors.surfaceMint`), and localized `en` / `hi` tab labels.
+  - Added `src/features/bookings/`, `src/features/prescriptions/`, and `src/features/profile/` (each with separated `*.styles.ts` and `index.ts`), wired `MainTabNavigator` (`@react-navigation/bottom-tabs`) inside `RootNavigator.tsx` (`MainTabs`), and updated `OnboardingScreen.tsx` + `HomeScreen.tsx` + `__tests__/onboarding.test.tsx`.
+- **Rejected / Corrected:**
+  - **Used a custom `FloatingTabBar` component instead of styling React Navigation's default `tabBarStyle`:** Ensures exact `borderRadius: 45` concentric pill rounding, `>= 44px` touch targets, `adjustsFontSizeToFit` on longer labels like `Prescriptions`, flat `1px` hairline framing without Android elevation haze, and a smoothly sliding Reanimated active pill background (`translateX` using `Motion.duration.headerCollapse` and `Motion.bezier.standard`) across tabs.
+

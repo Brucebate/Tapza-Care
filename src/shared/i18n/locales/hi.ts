@@ -8,6 +8,12 @@ export const hi: TranslationSchema = {
     switchLanguageLabel: 'EN',
     switchLanguageA11y: 'ऐप की भाषा अंग्रेज़ी में बदलें',
   },
+  tabs: {
+    home: 'होम',
+    bookings: 'बुकिंग',
+    prescriptions: 'नुस्खे',
+    profile: 'प्रोफ़ाइल',
+  },
   onboardingWelcome: {
     badge: 'दैनिक देखभाल साथी',
     titleStart: 'समय पर देखभाल, ',
@@ -54,11 +60,36 @@ export const hi: TranslationSchema = {
     greetingPrefix: 'नमस्ते, ',
     defaultPatientName: 'मित्र',
     subtitle: 'आपका दैनिक स्वास्थ्य और दवाई साथी तैयार है।',
-    profileCardTitle: 'सक्रिय देखभाल प्रोफ़ाइल',
+    profileCardTitle: 'दैनिक देखभाल सारांश',
     languageRowLabel: 'ऐप की भाषा',
     languageValueEn: 'English',
     languageValueHi: 'हिन्दी (Hindi)',
     switchLanguageButton: 'Switch to English',
     editProfileButton: 'प्रोफ़ाइल बदलें',
+  },
+  bookings: {
+    badge: 'डॉक्टर और जांच',
+    title: 'आपकी बुकिंग',
+    subtitle: 'आने वाले डॉक्टर परामर्श और लैब विज़िट यहाँ दिखेंगी।',
+    emptyTitle: 'अभी कोई बुकिंग नहीं है',
+    emptyDescription:
+      'जब आप क्लिनिक अपॉइंटमेंट या होम सैंपल विज़िट बुक करेंगे, तो सभी विवरण यहाँ दिखेंगे।',
+  },
+  prescriptions: {
+    badge: 'डिजिटल रिकॉर्ड',
+    title: 'आपके नुस्खे',
+    subtitle: 'डॉक्टर के नोट्स, दवाइयाँ और खुराक का समय देखें।',
+    emptyTitle: 'अभी कोई नुस्खा नहीं जुड़ा है',
+    emptyDescription:
+      'सुबह, दोपहर और रात की दवाइयों के रिमाइंडर जोड़ने के लिए अपना नुस्खा यहाँ सहेजें।',
+  },
+  profile: {
+    badge: 'मरीज़ खाता',
+    title: 'देखभाल प्रोफ़ाइल',
+    subtitle: 'मरीज़ का नाम और ऐप की भाषा यहाँ से बदलें।',
+    patientNameLabel: 'मरीज़ का नाम',
+    languageLabel: 'ऐप की भाषा',
+    switchLanguageButton: 'Switch to English',
+    editOnboardingButton: 'नाम और ऑनबोर्डिंग बदलें',
   },
 };

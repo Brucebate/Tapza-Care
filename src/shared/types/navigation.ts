@@ -6,7 +6,14 @@ export interface PatientProfile {
   hasCompletedOnboarding: boolean;
 }
 
+export type MainTabParamList = {
+  Home: undefined;
+  Bookings: undefined;
+  Prescriptions: undefined;
+  Profile: undefined;
+};
+
 export type RootStackParamList = {
   Onboarding: undefined;
-  Home: undefined;
+  MainTabs: undefined;
 };

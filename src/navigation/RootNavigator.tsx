@@ -1,11 +1,11 @@
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import BootSplash from 'react-native-bootsplash';
-import { HomeScreen } from '../features/home';
 import { OnboardingScreen } from '../features/onboarding';
 import { hasCompletedOnboarding } from '../shared/storage/mmkv';
 import type { RootStackParamList } from '../shared/types/navigation';
 import { Colors } from '../theme';
+import { MainTabNavigator } from './MainTabNavigator';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
@@ -16,11 +16,11 @@ const SCREEN_OPTIONS = {
 
 /**
  * Root navigation stack. Hides BootSplash in `onReady` once the initial
- * onboarding or Home screen has mounted.
+ * onboarding or main tab navigator has mounted.
  */
 export function RootNavigator() {
   const initialRouteName: keyof RootStackParamList = hasCompletedOnboarding()
-    ? 'Home'
+    ? 'MainTabs'
     : 'Onboarding';
 
   return (
@@ -34,7 +34,7 @@ export function RootNavigator() {
         screenOptions={SCREEN_OPTIONS}
       >
         <Stack.Screen name="Onboarding" component={OnboardingScreen} />
-        <Stack.Screen name="Home" component={HomeScreen} />
+        <Stack.Screen name="MainTabs" component={MainTabNavigator} />
       </Stack.Navigator>
     </NavigationContainer>
   );

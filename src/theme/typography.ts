@@ -82,6 +82,11 @@ export const Typography = {
     fontSize: 13,
     lineHeight: 18,
   },
+  tabLabel: {
+    fontFamily: FontRole.bodySemiBold,
+    fontSize: 11,
+    lineHeight: 14,
+  },
   button: {
     fontFamily: FontRole.headingSemiBold,
     fontSize: 16,
