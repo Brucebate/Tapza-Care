@@ -62,4 +62,41 @@ This log tracks the prompts and architectural decisions that shaped **Tapza Care
 
 ---
 
+## 5. Bilingual Onboarding Flow (`en` / `hi`) & MMKV Persistence
+
+- **Prompt / Intent:** Build a 2-screen creative onboarding flow using `src/theme/` (Screen 1: what Tapza Care does; Screen 2: patient name input + English/Hindi language selection) with MMKV persistence and `i18n` localization.
+- **Outcome:**
+  - Removed `react-native-i18n` and installed `i18next` + `react-i18next`.
+  - Extended `src/theme/` (`colors.ts` `Gradients`, `spacing.ts` `Layout`, `typography.ts` `editorialTitle`) with zero hardcoded UI literals.
+  - Added typed navigation (`src/types/navigation.ts`), MMKV v4 persistence (`src/storage/mmkv.ts` using `createMMKV`), and English/Hindi translations (`src/i18n/index.ts`, `src/i18n/locales/en.ts`, `src/i18n/locales/hi.ts`).
+  - Built `src/components/PrimaryButton.tsx`, `src/components/OnboardingProgress.tsx`, `src/screens/onboarding/OnboardingWelcomeScreen.tsx`, `src/screens/onboarding/OnboardingSetupScreen.tsx`, `src/navigation/RootNavigator.tsx` (moving `BootSplash.hide({ fade: true })` to `NavigationContainer.onReady`), and updated `src/screens/HomeScreen.tsx`, `App.tsx`, `index.js`, and `babel.config.js` (`react-native-worklets/plugin`).
+  - Updated `jest.config.js`, `jest/setup.js`, and added `__tests__/onboarding.test.tsx`.
+- **Rejected / Corrected:**
+  - **Rejected `react-native-i18n@2.0.15`:** Its 2018 `android/build.gradle` lacks `namespace` and uses deprecated `compile` syntax, which breaks Android Gradle Plugin 8+ builds on RN `0.89.0`; replaced with `i18next` + `react-i18next` backed by MMKV.
+  - **Removed deprecated `compatibilityJSON: 'v4'` from `i18next.init`:** Caught by `npx tsc --noEmit` on `i18next@^27.2.12`.
+  - **Replaced `react-native-reanimated/mock` with a self-contained Jest mock in `jest/setup.js`:** `react-native-reanimated@4.8.1`'s bundled `mock.ts` triggers `JSReanimated.setCSSEventHandler` and throws in Jest; mocked `FadeInDown`, `useSharedValue`, `useAnimatedStyle`, `withTiming`, `lucide-react-native`, `react-native-linear-gradient`, and `react-native-mmkv` cleanly.
+- **Verified:** User to run `npx tsc --noEmit; npm run lint; npm test` and `npm run android` locally (`npm test` command execution was declined by user during final Jest mock update).
+
+---
+
+## 6. Feature-Based Architecture, Responsive Utilities & Separated Styles
+
+- **Prompt / Intent:** Refactor `src/` into a feature-based folder structure, add `responsive.ts` under `src/shared/utils/`, extract component/screen styles into dedicated `*.styles.ts` files using `normalize` / `normalizeVertical` / `responsiveText`, and update `AGENTS.md`.
+- **Outcome:**
+  - Moved onboarding and home UI into `src/features/onboarding/` (`components/`, `screens/`, `index.ts`) and `src/features/home/` (`screens/`, `index.ts`), and shared code into `src/shared/` (`components/`, `i18n/`, `storage/`, `types/`, `utils/`).
+  - Added `src/shared/utils/responsive.ts` (and `index.ts`) exporting `normalize`, `normalizeVertical`, `responsiveFont`, `responsiveText`, `wp`, `hp`, `ms`, `isTablet`, `useResponsive`, etc.
+  - Separated all `StyleSheet.create(...)` definitions into colocated `*.styles.ts` files combining `src/theme` tokens with responsive scaling and `Math.max(Layout.minTouchTarget, ...)` touch-target guards.
+  - Removed legacy `src/components`, `src/screens`, `src/i18n`, `src/storage`, and `src/types` folders and updated `RootNavigator.tsx`, `App.tsx`, `__tests__/onboarding.test.tsx`, and `AGENTS.md`.
+- **Rejected / Corrected:**
+  - **Replaced `any` in `Dimensions.addEventListener` callback (`({ window }: any)`) with `{ window: ScaledSize }`:** Preserved strict TypeScript rules in `AGENTS.md` without altering scaling behavior.
+  - **Guarded scaled touch targets with `Math.max(44, ...)`:** Prevented `normalize(...)` (`0.95x` on `<= 360px` screens) from shrinking interactive controls below the 44pt accessibility minimum.
+  - **Removed `Layout` object from `src/theme/spacing.ts`:** Replaced `Layout.*` references with direct base dimensions inside `normalize(...)` / `normalizeVertical(...)` calls and `1` / `1.5` / `2` border widths per user preference.
+  - **Unified onboarding into single `OnboardingScreen` (`src/features/onboarding/screens/OnboardingScreen.tsx`):** Replaced two-route stack push with in-screen content component swapping (`OnboardingWelcomeContent` ↔ `OnboardingSetupContent`), removed card `elevation` in `src/theme/shadows.ts` to eliminate Android shadow artifacts, and reserved `heroTextBlock` `minHeight` + concise Hindi copy so cards do not shift vertically on language toggle.
+  - **Removed `ScrollView` from `OnboardingScreen`:** Added `Typography.editorialCompact`, tightened hero/card vertical rhythm (`heroHalo` `92`, `featureCard` vertical padding `Spacing.md`), and shortened Step 1 feature descriptions in `en.ts` / `hi.ts` so both onboarding steps fit inside a single non-scrollable viewport in both English and Hindi.
+  - **Removed Step 2 header back button and rejected custom `Gesture.Pan()` swipe-back:** Removed the back button from `OnboardingProgress` and dropped the custom horizontal `Gesture.Pan()` wrapper after UX review, keeping Android's `BackHandler` (`hardwareBackPress` / system edge-back) on Step 2 to return cleanly to Step 1.
+  - **Enforced English-only on Onboarding Step 1:** Removed the quick Hindi language toggle from `OnboardingProgress` and pinned Step 1 copy (`OnboardingProgress`, `OnboardingWelcomeContent`, and Step 1 CTA) to English (`{ lng: 'en' }`), leaving language selection strictly on Step 2.
+- **Verified:** Pending user run of `npx tsc --noEmit`, `npm run lint`, and `npm test`.
+
+---
+
 <!-- Add new sections below as you build navigation, storage, screens, and features. -->

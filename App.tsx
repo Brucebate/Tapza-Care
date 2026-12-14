@@ -4,23 +4,27 @@
  * @format
  */
 
-import { useEffect } from 'react';
-import { StatusBar } from 'react-native';
-import BootSplash from 'react-native-bootsplash';
+import './src/shared/i18n';
+import { StatusBar, StyleSheet } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { HomeScreen } from './src/screens/HomeScreen';
+import { RootNavigator } from './src/navigation/RootNavigator';
 
 function App() {
-  useEffect(() => {
-    BootSplash.hide({ fade: true });
-  }, []);
-
   return (
-    <SafeAreaProvider>
-      <StatusBar barStyle="dark-content" />
-      <HomeScreen />
-    </SafeAreaProvider>
+    <GestureHandlerRootView style={styles.root}>
+      <SafeAreaProvider>
+        <StatusBar barStyle="dark-content" />
+        <RootNavigator />
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+  },
+});
 
 export default App;

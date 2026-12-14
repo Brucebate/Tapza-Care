@@ -1,35 +1,22 @@
 import type { ViewStyle } from 'react-native';
 import { Palette } from './colors';
-import { Layout } from './spacing';
 
 /**
- * Hairline borders paired with subtle ambient elevation (`0 2px 8px rgba(23, 43, 43, 0.04)`)
- * as defined in `tapza_care_design_system.md`.
+ * Flat hairline borders (`1px solid #E4ECEA`) for cards and subtle top border
+ * for bottom bars, keeping surfaces crisp without Android elevation artifacts.
  */
 export const Shadows = {
   none: {
-    shadowColor: 'transparent',
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0,
-    shadowRadius: 0,
     elevation: 0,
   },
   card: {
-    borderWidth: Layout.borderWidthHairline,
+    borderWidth: 1,
     borderColor: Palette.borderSubtle,
-    shadowColor: Palette.inkPrimary,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 8,
-    elevation: 2,
+    elevation: 0,
   },
   floatingBar: {
-    borderTopWidth: Layout.borderWidthHairline,
+    borderTopWidth: 1,
     borderTopColor: Palette.borderSubtle,
-    shadowColor: Palette.inkPrimary,
-    shadowOffset: { width: 0, height: -2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 8,
-    elevation: 4,
+    elevation: 0,
   },
 } satisfies Record<string, ViewStyle>;

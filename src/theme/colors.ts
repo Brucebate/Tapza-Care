@@ -119,6 +119,16 @@ export const Colors: ThemeColors = {
 
 export type AppThemeMode = 'normal' | 'festival';
 
+export const Gradients: {
+  primaryAction: string[];
+  disabledAction: string[];
+  heroAura: string[];
+} = {
+  primaryAction: [Palette.tealPrimary, Palette.tealDark],
+  disabledAction: [Palette.borderStrong, Palette.borderStrong],
+  heroAura: [Palette.mintSurface, Palette.aquaSurface, Palette.canvas],
+};
+
 export function getThemeColors(mode: AppThemeMode = 'normal'): ThemeColors {
   if (mode === 'festival') {
     return {

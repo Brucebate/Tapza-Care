@@ -25,6 +25,18 @@ export const Typography = {
     lineHeight: 46,
     letterSpacing: -0.3,
   },
+  editorialTitle: {
+    fontFamily: FontRole.editorialRegular,
+    fontSize: 34,
+    lineHeight: 42,
+    letterSpacing: -0.25,
+  },
+  editorialCompact: {
+    fontFamily: FontRole.editorialRegular,
+    fontSize: 30,
+    lineHeight: 36,
+    letterSpacing: -0.2,
+  },
   editorialHeroItalic: {
     fontFamily: FontRole.editorialItalic,
   },
