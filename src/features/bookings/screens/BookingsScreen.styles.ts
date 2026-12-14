@@ -9,6 +9,10 @@ import { Colors, Radii, Shadows, Spacing, Typography } from '../../../theme';
 const iconBoxSize = Math.max(44, normalize(52));
 
 export const styles = StyleSheet.create({
+  screenWrapper: {
+    flex: 1,
+    backgroundColor: Colors.background,
+  },
   container: {
     flex: 1,
     backgroundColor: Colors.background,
@@ -101,6 +105,83 @@ export const styles = StyleSheet.create({
     ...responsiveText(Typography.label),
     color: Colors.success,
   },
+  statusPendingBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: normalize(Spacing.xs),
+    backgroundColor: Colors.warningSoft,
+    borderRadius: Radii.full,
+    paddingHorizontal: normalize(Spacing.sm),
+    paddingVertical: normalizeVertical(2),
+  },
+  statusPendingText: {
+    ...responsiveText(Typography.label),
+    color: Colors.warning,
+  },
+  statusConfirmedBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: normalize(Spacing.xs),
+    backgroundColor: Colors.successSoft,
+    borderRadius: Radii.full,
+    paddingHorizontal: normalize(Spacing.sm),
+    paddingVertical: normalizeVertical(2),
+  },
+  statusConfirmedText: {
+    ...responsiveText(Typography.label),
+    ...Typography.tabularNumbers,
+    color: Colors.success,
+  },
+  statusFailedBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: normalize(Spacing.xs),
+    backgroundColor: Colors.errorSoft,
+    borderRadius: Radii.full,
+    paddingHorizontal: normalize(Spacing.sm),
+    paddingVertical: normalizeVertical(2),
+  },
+  statusFailedText: {
+    ...responsiveText(Typography.label),
+    color: Colors.error,
+  },
+  syncErrorHint: {
+    ...responsiveText(Typography.caption),
+    color: Colors.error,
+  },
+  cardActionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: normalize(Spacing.sm),
+  },
+  retryButton: {
+    minHeight: Math.max(44, normalizeVertical(44)),
+    paddingHorizontal: normalize(Spacing.md),
+    borderRadius: normalize(Radii.default),
+    backgroundColor: Colors.primary,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: normalize(Spacing.xs),
+    justifyContent: 'center',
+  },
+  retryButtonText: {
+    ...responsiveText(Typography.label),
+    color: Colors.onPrimary,
+  },
+  loadingCard: {
+    backgroundColor: Colors.surface,
+    borderRadius: normalize(Radii.md),
+    padding: normalize(Spacing.lg),
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: normalize(Spacing.sm),
+    marginBottom: normalizeVertical(Spacing.md),
+    ...Shadows.card,
+  },
+  loadingText: {
+    ...responsiveText(Typography.caption),
+    color: Colors.textSecondary,
+  },
   cancelButton: {
     minHeight: Math.max(44, normalizeVertical(44)),
     paddingHorizontal: normalize(Spacing.md),
@@ -142,6 +223,33 @@ export const styles = StyleSheet.create({
   emptyCtaWrapper: {
     alignSelf: 'stretch',
     marginTop: normalizeVertical(Spacing.xs),
+  },
+  snackbarContainer: {
+    position: 'absolute',
+    left: normalize(Spacing.pageMargin),
+    right: normalize(Spacing.pageMargin),
+    backgroundColor: Colors.primaryDark,
+    borderRadius: normalize(Radii.md),
+    paddingVertical: normalizeVertical(Spacing.sm),
+    paddingLeft: normalize(Spacing.md),
+    paddingRight: normalize(Spacing.xs),
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: normalize(Spacing.sm),
+    ...Shadows.card,
+  },
+  snackbarText: {
+    flex: 1,
+    ...responsiveText(Typography.caption),
+    ...Typography.tabularNumbers,
+    color: Colors.onPrimary,
+  },
+  snackbarCloseBtn: {
+    width: Math.max(44, normalize(44)),
+    height: Math.max(44, normalize(44)),
+    borderRadius: Radii.full,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   pressed: {
     opacity: 0.78,

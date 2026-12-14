@@ -1,6 +1,10 @@
+import { CheckCircle2, Clock } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { Image, Pressable, ScrollView, Text, View } from 'react-native';
 import type { AppLanguage } from '../../../shared/types/navigation';
+import { normalize } from '../../../shared/utils/responsive';
+import { Colors } from '../../../theme';
+import { useBookings } from '../../bookings/hooks/useBookings';
 import { DOCTORS, getDoctorField } from '../../doctors';
 import { styles } from './AvailableDoctorsSection.styles';
 import type { ServiceSelectionPayload } from './CategoryServicesSection';
@@ -22,6 +26,7 @@ export function AvailableDoctorsSection({
   onPressBookDoctor,
 }: AvailableDoctorsSectionProps) {
   const { t, i18n } = useTranslation();
+  const { findDoctorBooking } = useBookings();
   const lang: AppLanguage = i18n.language === 'hi' ? 'hi' : 'en';
   const normalizedQuery = searchQuery.trim().toLowerCase();
 
@@ -64,9 +69,28 @@ export function AvailableDoctorsSection({
           const specialty = getDoctorField(doctor.specialty, lang);
           const slot = getDoctorField(doctor.slot, lang);
           const languages = getDoctorField(doctor.languages, lang);
+          const activeBooking = findDoctorBooking(doctor.id, [
+            doctor.name.en,
+            doctor.name.hi,
+          ]);
+          const isPending = activeBooking?.status === 'pending_sync';
+          const isBooked = Boolean(activeBooking);
+          const bookedSlotLabel = activeBooking
+            ? activeBooking.dateLabel
+              ? `${activeBooking.dateLabel} · ${activeBooking.slot}`
+              : activeBooking.slot
+            : '';
 
           return (
-            <View key={doctor.id} style={styles.doctorCard}>
+            <View
+              key={doctor.id}
+              testID={`doctor-card-${doctor.id}`}
+              style={[
+                styles.doctorCard,
+                isBooked && !isPending && styles.doctorCardBooked,
+                isPending && styles.doctorCardPending,
+              ]}
+            >
               <View style={styles.cardHeader}>
                 <View style={styles.doctorAvatar}>
                   <Image
@@ -93,6 +117,38 @@ export function AvailableDoctorsSection({
                 <Text numberOfLines={1} style={styles.metaLanguages}>
                   {languages}
                 </Text>
+                {activeBooking ? (
+                  <View
+                    testID={`doctor-booked-badge-${doctor.id}`}
+                    style={[
+                      styles.bookedBadge,
+                      isPending && styles.bookedBadgePending,
+                    ]}
+                  >
+                    {isPending ? (
+                      <Clock size={normalize(12)} color={Colors.warning} />
+                    ) : (
+                      <CheckCircle2
+                        size={normalize(12)}
+                        color={Colors.success}
+                      />
+                    )}
+                    <Text
+                      numberOfLines={1}
+                      style={[
+                        styles.bookedBadgeText,
+                        isPending && styles.bookedBadgeTextPending,
+                      ]}
+                    >
+                      {t(
+                        isPending
+                          ? 'home.confirmingSlotBadge'
+                          : 'home.bookedSlotBadge',
+                        { slot: bookedSlotLabel },
+                      )}
+                    </Text>
+                  </View>
+                ) : null}
               </View>
 
               <Pressable
@@ -100,6 +156,7 @@ export function AvailableDoctorsSection({
                 accessibilityRole="button"
                 onPress={() =>
                   onPressBookDoctor({
+                    doctorId: doctor.id,
                     title: name,
                     subtitle: specialty,
                     category: 'consult',
@@ -108,10 +165,34 @@ export function AvailableDoctorsSection({
                 }
                 style={({ pressed }) => [
                   styles.bookButton,
+                  isBooked && !isPending && styles.bookButtonBooked,
+                  isPending && styles.bookButtonPending,
                   pressed && styles.pressed,
                 ]}
               >
-                <Text style={styles.bookButtonText}>{t('home.bookCta')}</Text>
+                {isBooked ? (
+                  isPending ? (
+                    <Clock size={normalize(16)} color={Colors.warning} />
+                  ) : (
+                    <CheckCircle2
+                      size={normalize(16)}
+                      color={Colors.success}
+                    />
+                  )
+                ) : null}
+                <Text
+                  style={[
+                    styles.bookButtonText,
+                    isBooked && !isPending && styles.bookButtonTextBooked,
+                    isPending && styles.bookButtonTextPending,
+                  ]}
+                >
+                  {isPending
+                    ? t('home.confirmingCta')
+                    : isBooked
+                      ? t('home.bookedCta')
+                      : t('home.bookCta')}
+                </Text>
               </Pressable>
             </View>
           );

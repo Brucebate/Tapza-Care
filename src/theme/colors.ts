@@ -46,6 +46,7 @@ export const Palette = {
   overlayWhite50: 'rgba(255, 255, 255, 0.5)',
   overlayWhite90: 'rgba(255, 255, 255, 0.9)',
   overlayWhite95: 'rgba(255, 255, 255, 0.95)',
+  overlayDark50: 'rgba(16, 16, 16, 0.48)',
 } as const;
 
 export interface ThemeColors {
@@ -91,6 +92,7 @@ export interface ThemeColors {
   overlayWhite50: string;
   overlayWhite90: string;
   overlayWhite95: string;
+  overlayDark50: string;
 }
 
 export const Colors: ThemeColors = {
@@ -136,6 +138,7 @@ export const Colors: ThemeColors = {
   overlayWhite50: Palette.overlayWhite50,
   overlayWhite90: Palette.overlayWhite90,
   overlayWhite95: Palette.overlayWhite95,
+  overlayDark50: Palette.overlayDark50,
 };
 
 export type AppThemeMode = 'normal' | 'festival';

@@ -2,6 +2,36 @@
 
 require('react-native-gesture-handler/jestSetup');
 
+jest.mock('react-native-safe-area-context', () => {
+  const React = require('react');
+  const { View } = require('react-native');
+  const inset = { top: 0, right: 0, bottom: 0, left: 0 };
+  const frame = { x: 0, y: 0, width: 390, height: 844 };
+  const SafeAreaInsetsContext = React.createContext(inset);
+  const SafeAreaFrameContext = React.createContext(frame);
+
+  return {
+    SafeAreaProvider: ({ children }) =>
+      React.createElement(
+        SafeAreaInsetsContext.Provider,
+        { value: inset },
+        React.createElement(
+          SafeAreaFrameContext.Provider,
+          { value: frame },
+          children,
+        ),
+      ),
+    SafeAreaConsumer: ({ children }) => children(inset),
+    SafeAreaInsetsContext,
+    SafeAreaFrameContext,
+    SafeAreaView: ({ children, ...props }) =>
+      React.createElement(View, props, children),
+    useSafeAreaInsets: () => inset,
+    useSafeAreaFrame: () => frame,
+    initialWindowMetrics: { insets: inset, frame },
+  };
+});
+
 jest.mock('react-native-bootsplash', () => ({
   hide: jest.fn().mockResolvedValue(undefined),
   isVisible: jest.fn().mockReturnValue(false),
@@ -181,4 +211,21 @@ jest.mock('@gorhom/bottom-sheet', () => {
     BottomSheetTextInput: TextInput,
     BottomSheetBackdrop: View,
   };
+});
+
+jest.mock('lottie-react-native', () => {
+  const React = require('react');
+  const { View } = require('react-native');
+  return React.forwardRef((props, ref) => {
+    React.useImperativeHandle(ref, () => ({
+      play: jest.fn(),
+      reset: jest.fn(),
+      pause: jest.fn(),
+      resume: jest.fn(),
+    }));
+    return React.createElement(View, {
+      ...props,
+      testID: props?.testID || 'lottie-view',
+    });
+  });
 });

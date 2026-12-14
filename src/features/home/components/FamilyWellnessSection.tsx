@@ -1,18 +1,20 @@
+import LottieView from 'lottie-react-native';
 import type { ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
-import { normalize } from '../../../shared/utils/responsive';
-import { Gradients, IconPalette } from '../../../theme';
 import {
   BloodDropSvgIcon,
   DoctorVisitSvgIcon,
   PharmacySvgIcon,
-  StealDealSvgIcon,
   type SvgIconProps,
   VaccineSvgIcon,
 } from '../../../assets/svg';
+import { normalize } from '../../../shared/utils/responsive';
+import { Gradients, IconPalette } from '../../../theme';
 import { styles } from './FamilyWellnessSection.styles';
+
+const STEAL_DEAL_LOTTIE = require('../../../assets/lottie/stealdeal.json');
 
 interface BentoCardItem {
   key: string;
@@ -67,18 +69,24 @@ const BOTTOM_ROW_ITEMS: readonly BentoCardItem[] = [
 const GRADIENT_START = { x: 0, y: 0 };
 const GRADIENT_END = { x: 0, y: 1 };
 
+interface FamilyWellnessSectionProps {
+  onPressDoctorVisit?: () => void;
+}
+
 /**
  * Overlapping Family Wellness bento grid featuring Steal Deals and 2x2 category tiles.
  */
-export function FamilyWellnessSection() {
+export function FamilyWellnessSection({
+  onPressDoctorVisit,
+}: FamilyWellnessSectionProps) {
   const { t } = useTranslation();
 
   const renderGridRow = (items: readonly BentoCardItem[]) => (
     <View style={styles.gridRow}>
       {items.map(item => {
         const SvgIconComponent = item.SvgIcon;
-        return (
-          <View key={item.key} style={styles.smallCard}>
+        const cardInner = (
+          <>
             <View style={styles.smallCardTop}>
               <Text numberOfLines={1} style={styles.smallCardTitle}>
                 {t(item.titleKey)}
@@ -102,6 +110,29 @@ export function FamilyWellnessSection() {
                 {t(item.tagKey)}
               </Text>
             </View>
+          </>
+        );
+
+        if (item.key === 'doctor-visit' && onPressDoctorVisit) {
+          return (
+            <Pressable
+              key={item.key}
+              testID="bento-doctor-visit-btn"
+              accessibilityRole="button"
+              onPress={onPressDoctorVisit}
+              style={({ pressed }) => [
+                styles.smallCard,
+                pressed && styles.pressed,
+              ]}
+            >
+              {cardInner}
+            </Pressable>
+          );
+        }
+
+        return (
+          <View key={item.key} style={styles.smallCard}>
+            {cardInner}
           </View>
         );
       })}
@@ -141,13 +172,22 @@ export function FamilyWellnessSection() {
                 { backgroundColor: IconPalette.dealBg },
               ]}
             >
-              <StealDealSvgIcon size={normalize(38)} />
+              <LottieView
+                testID="steal-deal-lottie"
+                source={STEAL_DEAL_LOTTIE}
+                autoPlay
+                loop
+                style={styles.stealDealLottie}
+              />
             </View>
 
             <View style={styles.dealPricePill}>
-              <Text style={styles.dealOldPrice}>
-                {t('home.stealDealOldPrice')}
-              </Text>
+              <View style={styles.oldPriceWrapper}>
+                <Text style={styles.dealOldPrice}>
+                  {t('home.stealDealOldPrice')}
+                </Text>
+                <View pointerEvents="none" style={styles.oldPriceStrike} />
+              </View>
               <Text style={styles.dealNewPrice}>
                 {t('home.stealDealNewPrice')}
               </Text>

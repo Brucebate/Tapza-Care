@@ -1,6 +1,6 @@
 import type { BottomSheetModal } from '@gorhom/bottom-sheet';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { ArrowLeft, Search, X } from 'lucide-react-native';
+import { ArrowLeft, CheckCircle2, Clock, Search, X } from 'lucide-react-native';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -21,6 +21,7 @@ import type {
 } from '../../../shared/types/navigation';
 import { normalize, normalizeVertical } from '../../../shared/utils/responsive';
 import { Colors, Spacing } from '../../../theme';
+import { useBookings } from '../../bookings/hooks/useBookings';
 import type { ServiceSelectionPayload } from '../../home/components/CategoryServicesSection';
 import { QuickBookingSheet } from '../../home/components/QuickBookingSheet';
 import { DOCTORS, type DoctorProfile, getDoctorField } from '../data/doctors';
@@ -36,6 +37,7 @@ export function DoctorsScreen({ navigation }: Props) {
   const { t, i18n } = useTranslation();
   const safeAreaInsets = useSafeAreaInsets();
   const bookingSheetRef = useRef<BottomSheetModal>(null);
+  const { findDoctorBooking } = useBookings();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [bookingDraft, setBookingDraft] =
@@ -64,6 +66,7 @@ export function DoctorsScreen({ navigation }: Props) {
 
   const handleBookDoctor = (doctor: DoctorProfile) => {
     setBookingDraft({
+      doctorId: doctor.id,
       title: getDoctorField(doctor.name, lang),
       subtitle: getDoctorField(doctor.specialty, lang),
       category: 'consult',
@@ -73,7 +76,7 @@ export function DoctorsScreen({ navigation }: Props) {
   };
 
   const handleBookingConfirmed = () => {
-    navigation.goBack();
+    navigation.navigate('MainTabs', { screen: 'Bookings' });
   };
 
   const renderDoctor = ({ item }: { item: DoctorProfile }) => {
@@ -82,6 +85,17 @@ export function DoctorsScreen({ navigation }: Props) {
     const clinic = getDoctorField(item.clinic, lang);
     const slot = getDoctorField(item.slot, lang);
     const languages = getDoctorField(item.languages, lang);
+    const activeBooking = findDoctorBooking(item.id, [
+      item.name.en,
+      item.name.hi,
+    ]);
+    const isPending = activeBooking?.status === 'pending_sync';
+    const isBooked = Boolean(activeBooking);
+    const bookedSlotLabel = activeBooking
+      ? activeBooking.dateLabel
+        ? `${activeBooking.dateLabel} · ${activeBooking.slot}`
+        : activeBooking.slot
+      : '';
 
     return (
       <View style={styles.doctorCard}>
@@ -117,15 +131,67 @@ export function DoctorsScreen({ navigation }: Props) {
             {t('doctorsScreen.feeSlot', { fee: item.fee, slot })}
           </Text>
           <Text style={styles.metaLanguages}>{languages}</Text>
+          {activeBooking ? (
+            <View
+              testID={`doctors-list-booked-badge-${item.id}`}
+              style={[
+                styles.bookedBadge,
+                isPending && styles.bookedBadgePending,
+              ]}
+            >
+              {isPending ? (
+                <Clock size={normalize(12)} color={Colors.warning} />
+              ) : (
+                <CheckCircle2 size={normalize(12)} color={Colors.success} />
+              )}
+              <Text
+                style={[
+                  styles.bookedBadgeText,
+                  isPending && styles.bookedBadgeTextPending,
+                ]}
+              >
+                {t(
+                  isPending
+                    ? 'home.confirmingSlotBadge'
+                    : 'home.bookedSlotBadge',
+                  { slot: bookedSlotLabel },
+                )}
+              </Text>
+            </View>
+          ) : null}
         </View>
 
         <Pressable
           testID={`doctors-list-book-${item.id}`}
           accessibilityRole="button"
           onPress={() => handleBookDoctor(item)}
-          style={({ pressed }) => [styles.bookButton, pressed && styles.pressed]}
+          style={({ pressed }) => [
+            styles.bookButton,
+            isBooked && !isPending && styles.bookButtonBooked,
+            isPending && styles.bookButtonPending,
+            pressed && styles.pressed,
+          ]}
         >
-          <Text style={styles.bookButtonText}>{t('home.bookCta')}</Text>
+          {isBooked ? (
+            isPending ? (
+              <Clock size={normalize(16)} color={Colors.warning} />
+            ) : (
+              <CheckCircle2 size={normalize(16)} color={Colors.success} />
+            )
+          ) : null}
+          <Text
+            style={[
+              styles.bookButtonText,
+              isBooked && !isPending && styles.bookButtonTextBooked,
+              isPending && styles.bookButtonTextPending,
+            ]}
+          >
+            {isPending
+              ? t('home.confirmingCta')
+              : isBooked
+                ? t('home.bookedCta')
+                : t('home.bookCta')}
+          </Text>
         </Pressable>
       </View>
     );

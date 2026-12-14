@@ -155,7 +155,7 @@ export function HomeScreen({ navigation }: Props) {
         />
 
         <ViewportReveal scrollY={scrollY} viewportHeight={viewportHeight}>
-          <FamilyWellnessSection />
+          <FamilyWellnessSection onPressDoctorVisit={handleSeeAllDoctors} />
         </ViewportReveal>
 
         <ViewportReveal scrollY={scrollY} viewportHeight={viewportHeight}>

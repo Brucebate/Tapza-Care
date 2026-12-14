@@ -12,7 +12,8 @@ import {
   Typography,
 } from '../../../theme';
 
-const tallIconBoxSize = normalize(56);
+const tallIconBoxSize = normalize(90);
+const stealDealLottieSize = normalize(98);
 const gridIconBoxSize = normalize(42);
 const gridGap = normalize(Spacing.sm);
 
@@ -81,8 +82,13 @@ export const styles = StyleSheet.create({
     height: tallIconBoxSize,
     borderRadius: normalize(Radii.md),
     backgroundColor: Colors.surfaceMint,
+    overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  stealDealLottie: {
+    width: stealDealLottieSize,
+    height: stealDealLottieSize,
   },
   dealPricePill: {
     alignSelf: 'stretch',
@@ -92,11 +98,25 @@ export const styles = StyleSheet.create({
     paddingHorizontal: normalize(Spacing.sm),
     alignItems: 'center',
   },
+  oldPriceWrapper: {
+    position: 'relative',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: normalize(Spacing.xs),
+  },
   dealOldPrice: {
     ...responsiveText(Typography.label),
     ...Typography.tabularNumbers,
-    color: Colors.onPrimary,
-    textDecorationLine: 'line-through',
+    color: Colors.secondary,
+  },
+  oldPriceStrike: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: '50%',
+    height: 1.5,
+    marginTop: -0.75,
+    backgroundColor: Colors.onPrimary,
   },
   dealNewPrice: {
     ...responsiveText(Typography.buttonSm),

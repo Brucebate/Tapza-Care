@@ -1,0 +1,371 @@
+/**
+ * @format
+ */
+
+import type { BottomSheetModal } from '@gorhom/bottom-sheet';
+import React from 'react';
+import ReactTestRenderer from 'react-test-renderer';
+import '../src/shared/i18n';
+import { BookingsScreen } from '../src/features/bookings';
+import {
+  fetchAvailableSlots,
+  getUpcomingBookingDates,
+  resetTransientSlotErrors,
+  retryBookingSync,
+  submitBookingOptimistic,
+} from '../src/features/bookings/services/bookingApi';
+import { AvailableDoctorsSection } from '../src/features/home/components/AvailableDoctorsSection';
+import { FamilyWellnessSection } from '../src/features/home/components/FamilyWellnessSection';
+import { QuickBookingSheet } from '../src/features/home/components/QuickBookingSheet';
+import { getBookings, removeBooking } from '../src/shared/storage/careData';
+import { storage } from '../src/shared/storage/mmkv';
+
+jest.mock('@react-navigation/native', () => {
+  const actual = jest.requireActual('@react-navigation/native');
+  return {
+    ...actual,
+    useIsFocused: jest.fn(() => true),
+    useFocusEffect: jest.fn(),
+  };
+});
+
+describe('Doctor Visit navigation & Booking flow', () => {
+  beforeEach(() => {
+    storage.clearAll();
+    resetTransientSlotErrors();
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  test('tapping Doctor Visit bento card invokes Doctors navigation handler', async () => {
+    const onPressDoctorVisit = jest.fn();
+    let tree!: ReactTestRenderer.ReactTestRenderer;
+
+    await ReactTestRenderer.act(async () => {
+      tree = ReactTestRenderer.create(
+        <FamilyWellnessSection onPressDoctorVisit={onPressDoctorVisit} />,
+      );
+    });
+
+    const doctorVisitBtn = tree.root.findByProps({
+      testID: 'bento-doctor-visit-btn',
+    });
+    doctorVisitBtn.props.onPress();
+    expect(onPressDoctorVisit).toHaveBeenCalledTimes(1);
+  });
+
+  test('fetchAvailableSlots handles populated, empty day, and recoverable error states', async () => {
+    jest.useFakeTimers();
+    const dates = getUpcomingBookingDates('en');
+
+    const day0Promise = fetchAvailableSlots({
+      serviceTitle: 'Dr. Ananya Reddy',
+      dateISO: dates[0].iso,
+      offsetDays: dates[0].offsetDays,
+    });
+    jest.advanceTimersByTime(400);
+    const day0Slots = await day0Promise;
+    expect(day0Slots.length).toBeGreaterThan(0);
+
+    const emptyDayPromise = fetchAvailableSlots({
+      serviceTitle: 'Dr. Ananya Reddy',
+      dateISO: dates[3].iso,
+      offsetDays: dates[3].offsetDays,
+    });
+    jest.advanceTimersByTime(400);
+    const emptySlots = await emptyDayPromise;
+    expect(emptySlots).toEqual([]);
+
+    const errorPromise = fetchAvailableSlots({
+      serviceTitle: 'Dr. Ananya Reddy',
+      dateISO: dates[5].iso,
+      offsetDays: dates[5].offsetDays,
+    });
+    jest.advanceTimersByTime(400);
+    await expect(errorPromise).rejects.toThrow('SLOT_FETCH_ERROR');
+
+    const retryPromise = fetchAvailableSlots({
+      serviceTitle: 'Dr. Ananya Reddy',
+      dateISO: dates[5].iso,
+      offsetDays: dates[5].offsetDays,
+    });
+    jest.advanceTimersByTime(400);
+    const retriedSlots = await retryPromise;
+    expect(retriedSlots.length).toBeGreaterThan(0);
+  });
+
+  test('submitBookingOptimistic inserts pending_sync immediately then reconciles to confirmed or sync_failed + retry', async () => {
+    jest.useFakeTimers();
+    const dates = getUpcomingBookingDates('en');
+
+    const { optimisticBooking, reconcilePromise } = submitBookingOptimistic({
+      doctorId: 'ananya',
+      title: 'Dr. Ananya Reddy',
+      subtitle: 'General Physician',
+      category: 'consult',
+      patientName: 'Rajesh',
+      dateISO: dates[0].iso,
+      dateLabel: dates[0].fullLabel,
+      slot: '09:30 AM',
+      originalFee: 500,
+      finalFee: 500,
+    });
+
+    expect(optimisticBooking.status).toBe('pending_sync');
+    expect(getBookings()[0]?.status).toBe('pending_sync');
+
+    jest.advanceTimersByTime(800);
+    const reconciled = await reconcilePromise;
+    expect(reconciled?.status).toBe('confirmed');
+    expect(reconciled?.serverRef).toMatch(/^TC-\d{4}$/);
+
+    const failedSubmission = submitBookingOptimistic(
+      {
+        doctorId: 'rahul',
+        title: 'Dr. Rahul Sharma',
+        subtitle: 'Cardiologist',
+        category: 'consult',
+        patientName: 'Rajesh',
+        dateISO: dates[1].iso,
+        dateLabel: dates[1].fullLabel,
+        slot: '10:30 AM',
+        originalFee: 900,
+        finalFee: 900,
+      },
+      { simulateServerFailure: true },
+    );
+    jest.advanceTimersByTime(800);
+    const failedRecord = await failedSubmission.reconcilePromise;
+    expect(failedRecord?.status).toBe('sync_failed');
+
+    const retryPromise = retryBookingSync(failedSubmission.optimisticBooking.id);
+    expect(getBookings()[0]?.status).toBe('pending_sync');
+    jest.advanceTimersByTime(800);
+    const recovered = await retryPromise;
+    expect(recovered?.status).toBe('confirmed');
+  });
+
+  test('QuickBookingSheet locks snap point height and renders date/slot states and optimistic Lottie success', async () => {
+    jest.useFakeTimers();
+    const sheetRef = React.createRef<BottomSheetModal>();
+    const onConfirmed = jest.fn();
+
+    let tree!: ReactTestRenderer.ReactTestRenderer;
+    await ReactTestRenderer.act(async () => {
+      tree = ReactTestRenderer.create(
+        <QuickBookingSheet
+          sheetRef={sheetRef}
+          initialService={{
+            doctorId: 'ananya',
+            title: 'Dr. Ananya Reddy',
+            subtitle: 'General Physician',
+            category: 'consult',
+            fee: 500,
+          }}
+          patientName="Priya"
+          promoApplied={false}
+          onConfirmed={onConfirmed}
+        />,
+      );
+    });
+
+    const sheetProps = tree.root.findByProps({
+      enablePanDownToClose: true,
+    }).props;
+    expect(sheetProps.snapPoints).toEqual(['74%']);
+    expect(sheetProps.enableOverDrag).toBe(false);
+
+    // Open the bottom sheet -> triggers loading state
+    await ReactTestRenderer.act(async () => {
+      sheetProps.onChange(0);
+    });
+    expect(
+      tree.root.findByProps({ testID: 'booking-slots-loading' }),
+    ).toBeTruthy();
+
+    await ReactTestRenderer.act(async () => {
+      jest.advanceTimersByTime(350);
+    });
+    expect(
+      tree.root.findByProps({ testID: 'booking-slots-grid' }),
+    ).toBeTruthy();
+
+    // Switch to empty day (+3)
+    await ReactTestRenderer.act(async () => {
+      tree.root.findByProps({ testID: 'booking-date-3' }).props.onPress();
+    });
+    await ReactTestRenderer.act(async () => {
+      jest.advanceTimersByTime(350);
+    });
+    expect(
+      tree.root.findByProps({ testID: 'booking-slots-empty' }),
+    ).toBeTruthy();
+
+    // Switch to error day (+5), verify Failed Lottie + Retry recovery
+    await ReactTestRenderer.act(async () => {
+      tree.root.findByProps({ testID: 'booking-date-5' }).props.onPress();
+    });
+    await ReactTestRenderer.act(async () => {
+      jest.advanceTimersByTime(350);
+    });
+    expect(
+      tree.root.findByProps({ testID: 'booking-slots-error' }),
+    ).toBeTruthy();
+
+    await ReactTestRenderer.act(async () => {
+      tree.root.findByProps({ testID: 'booking-slots-retry-btn' }).props.onPress();
+    });
+    await ReactTestRenderer.act(async () => {
+      jest.advanceTimersByTime(350);
+    });
+    expect(
+      tree.root.findByProps({ testID: 'booking-slots-grid' }),
+    ).toBeTruthy();
+
+    await ReactTestRenderer.act(async () => {
+      tree.root.findByProps({ testID: 'confirm-booking-btn' }).props.onPress();
+    });
+    expect(
+      tree.root.findByProps({ testID: 'booking-success-view' }),
+    ).toBeTruthy();
+    expect(
+      tree.root.findByProps({ testID: 'booking-sync-pending' }),
+    ).toBeTruthy();
+
+    await ReactTestRenderer.act(async () => {
+      jest.advanceTimersByTime(800);
+    });
+    expect(
+      tree.root.findByProps({ testID: 'booking-sync-confirmed' }),
+    ).toBeTruthy();
+  });
+
+  test('AvailableDoctorsSection optimistically updates UI when a doctor is booked and resets on cancellation', async () => {
+    jest.useFakeTimers();
+    const dates = getUpcomingBookingDates('en');
+    let tree!: ReactTestRenderer.ReactTestRenderer;
+
+    await ReactTestRenderer.act(async () => {
+      tree = ReactTestRenderer.create(
+        <AvailableDoctorsSection
+          searchQuery=""
+          onPressSeeAll={jest.fn()}
+          onPressBookDoctor={jest.fn()}
+        />,
+      );
+    });
+
+    expect(
+      tree.root.findAllByProps({ testID: 'doctor-booked-badge-ananya' }),
+    ).toHaveLength(0);
+
+    // Optimistically book Dr. Ananya -> immediate pending badge on card
+    let reconcilePromise!: Promise<unknown>;
+    await ReactTestRenderer.act(async () => {
+      ({ reconcilePromise } = submitBookingOptimistic({
+        doctorId: 'ananya',
+        title: 'Dr. Ananya Reddy',
+        subtitle: 'General Physician',
+        category: 'consult',
+        patientName: 'Priya',
+        dateISO: dates[0].iso,
+        dateLabel: dates[0].fullLabel,
+        slot: '09:30 AM',
+        originalFee: 500,
+        finalFee: 500,
+      }));
+    });
+
+    expect(
+      tree.root.findByProps({ testID: 'doctor-booked-badge-ananya' }),
+    ).toBeTruthy();
+
+    await ReactTestRenderer.act(async () => {
+      jest.advanceTimersByTime(800);
+      await reconcilePromise;
+    });
+
+    const bookBtn = tree.root.findByProps({
+      testID: 'book-doctor-ananya',
+    });
+    const bookLabels = bookBtn
+      .findAll(node => typeof node.props?.children === 'string')
+      .map(node => node.props.children);
+    expect(bookLabels).toContain('Booked');
+
+    // Cancelling resets the doctor card back to Book immediately
+    const activeId = getBookings()[0].id;
+    await ReactTestRenderer.act(async () => {
+      removeBooking(activeId);
+    });
+    expect(
+      tree.root.findAllByProps({ testID: 'doctor-booked-badge-ananya' }),
+    ).toHaveLength(0);
+    await ReactTestRenderer.act(async () => {
+      tree.unmount();
+    });
+  });
+
+  test('BookingsScreen opens animated cancel modal and displays refund snackbar on confirm', async () => {
+    jest.useFakeTimers();
+    const dates = getUpcomingBookingDates('en');
+    const { optimisticBooking, reconcilePromise } = submitBookingOptimistic({
+      doctorId: 'ananya',
+      title: 'Dr. Ananya Reddy',
+      subtitle: 'General Physician',
+      category: 'consult',
+      patientName: 'Priya',
+      dateISO: dates[0].iso,
+      dateLabel: dates[0].fullLabel,
+      slot: '09:30 AM',
+      originalFee: 500,
+      finalFee: 500,
+    });
+    jest.advanceTimersByTime(800);
+    await reconcilePromise;
+
+    const navigationMock = {
+      navigate: jest.fn(),
+      goBack: jest.fn(),
+    } as unknown as React.ComponentProps<typeof BookingsScreen>['navigation'];
+
+    let tree!: ReactTestRenderer.ReactTestRenderer;
+    await ReactTestRenderer.act(async () => {
+      tree = ReactTestRenderer.create(
+        <BookingsScreen navigation={navigationMock} route={{ key: 'Bookings', name: 'Bookings' }} />,
+      );
+    });
+
+    // Tap Cancel -> opens animated confirmation popup modal
+    await ReactTestRenderer.act(async () => {
+      tree.root
+        .findByProps({ testID: `cancel-booking-${optimisticBooking.id}` })
+        .props.onPress();
+    });
+    expect(
+      tree.root.findByProps({ testID: 'cancel-booking-modal' }),
+    ).toBeTruthy();
+
+    // Confirm cancellation -> removes booking and shows 3–4 business days refund snackbar
+    await ReactTestRenderer.act(async () => {
+      tree.root
+        .findByProps({ testID: 'cancel-modal-confirm-btn' })
+        .props.onPress();
+    });
+
+    expect(getBookings()).toHaveLength(0);
+    const snackbar = tree.root.findByProps({ testID: 'refund-snackbar' });
+    expect(snackbar).toBeTruthy();
+    const snackbarTexts = snackbar
+      .findAll(node => typeof node.props?.children === 'string')
+      .map(node => String(node.props.children));
+    expect(
+      snackbarTexts.some(text => text.includes('3 to 4 business days')),
+    ).toBe(true);
+    await ReactTestRenderer.act(async () => {
+      tree.unmount();
+    });
+  });
+});

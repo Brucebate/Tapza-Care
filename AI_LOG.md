@@ -95,7 +95,7 @@ This log tracks the prompts and architectural decisions that shaped **Tapza Care
   - **Removed `ScrollView` from `OnboardingScreen`:** Added `Typography.editorialCompact`, tightened hero/card vertical rhythm (`heroHalo` `92`, `featureCard` vertical padding `Spacing.md`), and shortened Step 1 feature descriptions in `en.ts` / `hi.ts` so both onboarding steps fit inside a single non-scrollable viewport in both English and Hindi.
   - **Removed Step 2 header back button and rejected custom `Gesture.Pan()` swipe-back:** Removed the back button from `OnboardingProgress` and dropped the custom horizontal `Gesture.Pan()` wrapper after UX review, keeping Android's `BackHandler` (`hardwareBackPress` / system edge-back) on Step 2 to return cleanly to Step 1.
   - **Enforced English-only on Onboarding Step 1:** Removed the quick Hindi language toggle from `OnboardingProgress` and pinned Step 1 copy (`OnboardingProgress`, `OnboardingWelcomeContent`, and Step 1 CTA) to English (`{ lng: 'en' }`), leaving language selection strictly on Step 2.
-- **Verified:** Pending user run of `npx tsc --noEmit`, `npm run lint`, and `npm test`.
+- **Verified:** Pending user run of `npx tsc --noEmit`, `npm run lint`, and `npm test` after final assertion cleanup in `__tests__/booking.test.tsx`. Native Android/iOS builds were not run.
 
 ---
 
@@ -109,7 +109,7 @@ This log tracks the prompts and architectural decisions that shaped **Tapza Care
 - **Rejected / Corrected:**
   - **Used a custom `FloatingTabBar` component instead of styling React Navigation's default `tabBarStyle`:** Ensures exact `borderRadius: 45` concentric pill rounding, `>= 44px` touch targets, `adjustsFontSizeToFit` on longer labels like `Prescriptions`, flat `1px` hairline framing without Android elevation haze, and a smoothly sliding Reanimated active pill background (`translateX` using `Motion.duration.headerCollapse` and `Motion.bezier.standard`) across tabs.
   - **Refreshed `i18next` resource bundles on HMR in `src/shared/i18n/index.ts`:** Added `addResourceBundle` when `i18n.isInitialized` is already true so newly added keys (`tabs.*`, etc.) update immediately during Fast Refresh.
-- **Verified:** Pending user run of `npx tsc --noEmit`, `npm run lint`, and `npm test`.
+- **Verified:** Pending user run of `npx tsc --noEmit`, `npm run lint`, and `npm test` after final assertion cleanup in `__tests__/booking.test.tsx`. Native Android/iOS builds were not run.
 
 ---
 
@@ -123,7 +123,7 @@ This log tracks the prompts and architectural decisions that shaped **Tapza Care
 - **Rejected / Corrected:**
   - **Rejected absolute positioning & hardcoded `390px` widths from raw Figma/CSS export:** Converted all sections to responsive Flexbox + `normalize()` / `normalizeVertical()` / `responsiveText()` layout so cards adapt cleanly across phone and tablet widths without clipping.
   - **Replaced `Instrument Sans` references in exported CSS with `Typography` (`FontRole`) presets:** Kept all text rendering on bundled `Plus Jakarta Sans` weights to avoid Android font fallback.
-- **Verified:** Pending user run of `npx tsc --noEmit`, `npm run lint`, and `npm test`.
+- **Verified:** Pending user run of `npx tsc --noEmit`, `npm run lint`, and `npm test` after final assertion cleanup in `__tests__/booking.test.tsx`. Native Android/iOS builds were not run.
 
 ---
 
@@ -138,7 +138,7 @@ This log tracks the prompts and architectural decisions that shaped **Tapza Care
   - **Used `BottomSheetModal` + `BottomSheetModalProvider` in `App.tsx` instead of local `<BottomSheet>` inside tab screens:** Ensures sheets render above the absolute-positioned `FloatingTabBar` without clipping or touch overlap.
   - **Removed full-screen `StyleSheet.absoluteFillObject` wrapper from `StickySearchHeader`:** Prevented Android Fabric view flattening from hiding the sticky search bar and passed explicit `useAnimatedStyle` dependency arrays (`[collapseDistance]`).
   - **Replaced `enableDynamicSizing` + nested `BottomSheetScrollView` inside `BottomSheetView` with explicit `snapPoints` (`['65%', '90%']` / `['58%', '85%']`) and direct `BottomSheetScrollView`:** Fixed `RemindersSheet`, `FamilySheet`, and the add-prescription sheet not expanding fully or obscuring inputs behind the keyboard.
-- **Verified:** Pending user run of `npx tsc --noEmit`, `npm run lint`, and `npm test`.
+- **Verified:** Pending user run of `npx tsc --noEmit`, `npm run lint`, and `npm test` after final assertion cleanup in `__tests__/booking.test.tsx`. Native Android/iOS builds were not run.
 
 ---
 
@@ -156,7 +156,24 @@ This log tracks the prompts and architectural decisions that shaped **Tapza Care
   - **Added dummy patient address line below greeting in `HomeHeroHeader`:** Added `home.dummyAddress` to `en.ts`/`hi.ts`, placed `MapPin` + address inside `greetingBlock`, and synchronized `TOP_BAR_HEIGHT` in `HomeHeroHeader.styles.ts` so `StickySearchHeader` aligns cleanly over `searchSlotSpacer`.
   - **Added UI-thread viewport entrance animations across Home sections:** Added `Motion.duration.sectionReveal` and `Motion.reveal` tokens in `src/theme/motion.ts`, created `src/shared/components/ViewportReveal.tsx` using Reanimated `useAnimatedReaction` + `scrollY`/`viewportHeight` (with `useAnimatedReaction` mocked in `jest/setup.js`), and wrapped Home bands below `HomeHeroHeader` in `HomeScreen.tsx`.
   - **Fixed Reanimated native dependency-array warnings in `StickySearchHeader` and `HomeHeroHeader`:** Moved `collapseDistance` into a `SharedValue` synced via `useEffect` and removed `[collapseDistance]` dependency arrays from `useAnimatedStyle` calls.
-- **Verified:** Pending user run of `npx tsc --noEmit`, `npm run lint`, and `npm test`.
+- **Verified:** Pending user run of `npx tsc --noEmit`, `npm run lint`, and `npm test` after final assertion cleanup in `__tests__/booking.test.tsx`. Native Android/iOS builds were not run.
+
+---
+
+---
+
+## 11. Doctor Visit Navigation & Gesture-Driven Optimistic Booking Flow
+
+- **Prompt / Intent:** Make clicking the **Doctor Visit** card open `DoctorsScreen`, and build the full gesture-driven booking flow: pick a date and slot inside the bottom sheet (showing loading, empty, and error states), confirm instantly via optimistic update with mock server reconciliation, and play the bundled success/failure Lottie animations.
+- **Outcome:**
+  - Wired `FamilyWellnessSection` (`bento-doctor-visit-btn`) to `DoctorsScreen` via `HomeScreen.tsx`, and updated `RootStackParamList` (`MainTabs`) so `DoctorsScreen` navigates cleanly to `Bookings` on **View bookings**.
+  - Added `src/features/bookings/services/bookingApi.ts` + extended `CareBooking` and pub/sub (`subscribeBookings`, `addOptimisticBooking`, `updateBookingStatus`) in `src/shared/storage/careData.ts`.
+  - Upgraded `QuickBookingSheet.tsx` (+ `HomeSheets.styles.ts`) with `@gorhom/bottom-sheet` snap points (`['74%', '92%']`), 7-day horizontal date picker, slot `loading` skeleton, `empty` + jump-to-next-day CTA, `error` with `Failed.json` Lottie + retry CTA, and `0 ms` optimistic confirmation view playing `successpayment.json` Lottie while reconciling (`pending_sync` → `confirmed` or `sync_failed`).
+  - Upgraded `BookingsScreen.tsx` (+ `.styles.ts`) with pull-to-refresh loading, empty state, live status pills, and failed-sync retry actions; added `CancelBookingModal.tsx` (Reanimated confirmation popup on cancel) + animated 3–4 business days refund snackbar; updated `AvailableDoctorsSection` and `DoctorsScreen` via shared `useBookings` hook so booked doctors update optimistically; locked `QuickBookingSheet` to `['74%']` (`enableOverDrag={false}`); wired bundled `src/assets/lottie/stealdeal.json` into the Family Wellness **Steal Deals** card; localized EN/HI keys; mocked `lottie-react-native` & `react-native-safe-area-context` in `jest/setup.js`; added `__tests__/booking.test.tsx`.
+- **Rejected / Corrected:**
+  - **Reused bundled `successpayment.json` and `Failed.json` from `src/assets/lottie/` instead of hand-coding custom Lottie JSON:** Guarantees exact visual match to provided brand animations and offline playback.
+  - **Pub/sub (`subscribeBookings`) alongside MMKV persistence:** Keeps `QuickBookingSheet` and `BookingsScreen` synchronized immediately when background mock reconciliation settles without polling or extra state libraries.
+- **Verified:** Pending user run of `npx tsc --noEmit`, `npm run lint`, and `npm test` after final assertion cleanup in `__tests__/booking.test.tsx`. Native Android/iOS builds were not run.
 
 ---
 

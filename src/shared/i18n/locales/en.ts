@@ -132,6 +132,10 @@ export const en = {
     doctorsTitle: 'Available Doctors',
     seeAll: 'See all',
     bookCta: 'Book',
+    bookedCta: 'Booked',
+    confirmingCta: 'Confirming...',
+    bookedSlotBadge: 'Booked · {{slot}}',
+    confirmingSlotBadge: 'Confirming · {{slot}}',
     doctors: {
       ananyaName: 'Dr. Ananya Reddy',
       ananyaSpecialty: 'General Physician',
@@ -146,7 +150,17 @@ export const en = {
       bookingTitle: 'Confirm care booking',
       bookingSubtitle: 'Select a convenient slot and confirm for {{name}}.',
       serviceTypeLabel: 'Care option',
-      slotLabel: 'Preferred slot',
+      dateLabel: 'Select date',
+      slotLabel: 'Available time slots',
+      loadingSlots: 'Checking open slots...',
+      emptySlotsTitle: 'No slots available on this date',
+      emptySlotsSubtitle:
+        'All appointments are booked for this day. Pick another date.',
+      nextOpenDayCta: 'Try next open day',
+      errorSlotsTitle: 'Could not load time slots',
+      errorSlotsSubtitle:
+        'Temporary connection issue while checking availability.',
+      retryCta: 'Retry',
       slots: {
         morning: 'Today 10:30 AM',
         evening: 'Today 4:00 PM',
@@ -156,6 +170,14 @@ export const en = {
       promoAppliedNote: 'TAPZA20 applied (20% off lab test)',
       totalLabel: 'Payable fee',
       confirmBookingCta: 'Confirm booking',
+      successTitle: 'Booking confirmed!',
+      successSubtitle: 'Scheduled for {{name}} on {{date}} at {{slot}}.',
+      syncPending: 'Confirming with clinic...',
+      syncConfirmed: 'Confirmed · Ref #{{ref}}',
+      syncFailed: 'Confirmation delayed · Tap retry',
+      retrySyncCta: 'Retry sync',
+      viewBookingsCta: 'View bookings',
+      doneCta: 'Done',
       remindersTitle: 'Daily medicine reminders',
       remindersSubtitle: 'Tap a dose to mark as taken or add a new medicine.',
       medicinePlaceholder: 'Medicine name (e.g., Vitamin D3)',
@@ -199,6 +221,22 @@ export const en = {
     cancelCta: 'Cancel',
     forPatient: 'For {{name}}',
     promoTag: 'TAPZA20 saved',
+    loadingLabel: 'Refreshing appointments...',
+    statusPending: 'Syncing...',
+    statusConfirmed: 'Confirmed · #{{ref}}',
+    statusConfirmedNoRef: 'Confirmed',
+    statusFailed: 'Sync failed',
+    syncErrorHint:
+      'Could not reach server. You can retry confirmation or cancel.',
+    retrySyncCta: 'Retry sync',
+    cancelModalTitle: 'Cancel this booking?',
+    cancelModalSubtitle:
+      'Your appointment for {{title}} ({{slot}}) will be cancelled. ₹{{amount}} will be refunded within 3 to 4 business days.',
+    keepBookingCta: 'Keep booking',
+    confirmCancelCta: 'Yes, cancel',
+    refundSnackbar:
+      'Booking cancelled · Your money (₹{{amount}}) will be refunded within 3 to 4 business days.',
+    dismissSnackbarA11y: 'Dismiss refund notification',
   },
   doctorsScreen: {
     title: 'All Doctors',
@@ -360,6 +398,10 @@ export type TranslationSchema = {
     doctorsTitle: string;
     seeAll: string;
     bookCta: string;
+    bookedCta: string;
+    confirmingCta: string;
+    bookedSlotBadge: string;
+    confirmingSlotBadge: string;
     doctors: {
       ananyaName: string;
       ananyaSpecialty: string;
@@ -374,7 +416,15 @@ export type TranslationSchema = {
       bookingTitle: string;
       bookingSubtitle: string;
       serviceTypeLabel: string;
+      dateLabel: string;
       slotLabel: string;
+      loadingSlots: string;
+      emptySlotsTitle: string;
+      emptySlotsSubtitle: string;
+      nextOpenDayCta: string;
+      errorSlotsTitle: string;
+      errorSlotsSubtitle: string;
+      retryCta: string;
       slots: {
         morning: string;
         evening: string;
@@ -384,6 +434,14 @@ export type TranslationSchema = {
       promoAppliedNote: string;
       totalLabel: string;
       confirmBookingCta: string;
+      successTitle: string;
+      successSubtitle: string;
+      syncPending: string;
+      syncConfirmed: string;
+      syncFailed: string;
+      retrySyncCta: string;
+      viewBookingsCta: string;
+      doneCta: string;
       remindersTitle: string;
       remindersSubtitle: string;
       medicinePlaceholder: string;
@@ -426,6 +484,19 @@ export type TranslationSchema = {
     cancelCta: string;
     forPatient: string;
     promoTag: string;
+    loadingLabel: string;
+    statusPending: string;
+    statusConfirmed: string;
+    statusConfirmedNoRef: string;
+    statusFailed: string;
+    syncErrorHint: string;
+    retrySyncCta: string;
+    cancelModalTitle: string;
+    cancelModalSubtitle: string;
+    keepBookingCta: string;
+    confirmCancelCta: string;
+    refundSnackbar: string;
+    dismissSnackbarA11y: string;
   };
   doctorsScreen: {
     title: string;

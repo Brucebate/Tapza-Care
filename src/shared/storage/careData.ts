@@ -1,19 +1,26 @@
 import { getPatientName, setPatientName, storage } from './mmkv';
 
 export type BookingCategory = 'consult' | 'labTests' | 'vaccine';
+export type BookingSyncStatus = 'pending_sync' | 'confirmed' | 'sync_failed';
 export type ReminderSlot = 'morning' | 'afternoon' | 'night';
 export type FamilyRelation = 'self' | 'parent' | 'spouse' | 'child';
 
 export interface CareBooking {
   id: string;
+  doctorId?: string;
   title: string;
   subtitle: string;
   category: BookingCategory;
   patientName: string;
+  dateISO?: string;
+  dateLabel?: string;
   slot: string;
   originalFee: number;
   finalFee: number;
   promoCodeApplied?: string;
+  status?: BookingSyncStatus;
+  serverRef?: string;
+  syncError?: string;
 }
 
 export interface MedicineReminder {
@@ -92,6 +99,20 @@ export function calculateDiscountedFee(
 }
 
 // Bookings
+type BookingsListener = (bookings: CareBooking[]) => void;
+const bookingListeners = new Set<BookingsListener>();
+
+function notifyBookingsListeners(next: CareBooking[]): void {
+  bookingListeners.forEach(listener => listener(next));
+}
+
+export function subscribeBookings(listener: BookingsListener): () => void {
+  bookingListeners.add(listener);
+  return () => {
+    bookingListeners.delete(listener);
+  };
+}
+
 export function getBookings(): CareBooking[] {
   return readJson<CareBooking[]>(Keys.bookings, []);
 }
@@ -99,17 +120,60 @@ export function getBookings(): CareBooking[] {
 export function addBooking(input: Omit<CareBooking, 'id'>): CareBooking[] {
   const current = getBookings();
   const next: CareBooking[] = [
-    { id: createId('bk'), ...input },
+    { id: createId('bk'), status: 'confirmed', ...input },
     ...current,
   ];
   writeJson(Keys.bookings, next);
+  notifyBookingsListeners(next);
+  return next;
+}
+
+export function addOptimisticBooking(
+  input: Omit<CareBooking, 'id' | 'status'>,
+): { booking: CareBooking; all: CareBooking[] } {
+  const current = getBookings();
+  const booking: CareBooking = {
+    id: createId('bk'),
+    status: 'pending_sync',
+    ...input,
+  };
+  const next: CareBooking[] = [booking, ...current];
+  writeJson(Keys.bookings, next);
+  notifyBookingsListeners(next);
+  return { booking, all: next };
+}
+
+export function updateBookingStatus(
+  id: string,
+  patch: Partial<Pick<CareBooking, 'status' | 'serverRef' | 'syncError'>>,
+): CareBooking[] {
+  const next = getBookings().map(item =>
+    item.id === id ? { ...item, ...patch } : item,
+  );
+  writeJson(Keys.bookings, next);
+  notifyBookingsListeners(next);
   return next;
 }
 
 export function removeBooking(id: string): CareBooking[] {
   const next = getBookings().filter(item => item.id !== id);
   writeJson(Keys.bookings, next);
+  notifyBookingsListeners(next);
   return next;
+}
+
+export function isSlotBooked(
+  title: string,
+  dateISO: string,
+  slot: string,
+): boolean {
+  return getBookings().some(
+    item =>
+      item.title === title &&
+      item.dateISO === dateISO &&
+      item.slot === slot &&
+      item.status !== 'sync_failed',
+  );
 }
 
 // Reminders

@@ -148,12 +148,52 @@ export const styles = StyleSheet.create({
     minHeight: Math.max(44, normalizeVertical(44)),
     backgroundColor: Colors.primary,
     borderRadius: normalize(Radii.default),
+    flexDirection: 'row',
+    gap: normalize(Spacing.xs),
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  bookButtonBooked: {
+    backgroundColor: Colors.successSoft,
+    borderWidth: 1,
+    borderColor: Colors.success,
+  },
+  bookButtonPending: {
+    backgroundColor: Colors.warningSoft,
+    borderWidth: 1,
+    borderColor: Colors.warning,
   },
   bookButtonText: {
     ...responsiveText(Typography.button),
     color: Colors.onPrimary,
+  },
+  bookButtonTextBooked: {
+    color: Colors.success,
+  },
+  bookButtonTextPending: {
+    color: Colors.warning,
+  },
+  bookedBadge: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: normalize(Spacing.xs),
+    marginTop: normalizeVertical(Spacing.xs),
+    backgroundColor: Colors.successSoft,
+    borderRadius: Radii.full,
+    paddingHorizontal: normalize(Spacing.sm),
+    paddingVertical: normalizeVertical(2),
+  },
+  bookedBadgePending: {
+    backgroundColor: Colors.warningSoft,
+  },
+  bookedBadgeText: {
+    ...responsiveText(Typography.label),
+    ...Typography.tabularNumbers,
+    color: Colors.success,
+  },
+  bookedBadgeTextPending: {
+    color: Colors.warning,
   },
   emptyState: {
     backgroundColor: Colors.surface,

@@ -8,6 +8,7 @@ import { styles } from './CategoryServicesSection.styles';
 import type { HealthcareCategoryId } from './HomeCategoriesStrip';
 
 export interface ServiceSelectionPayload {
+  doctorId?: string;
   title: string;
   subtitle: string;
   category: BookingCategory;

@@ -2,27 +2,64 @@ import {
   BottomSheetBackdrop,
   type BottomSheetBackdropProps,
   BottomSheetModal,
-  BottomSheetView,
+  BottomSheetScrollView,
 } from '@gorhom/bottom-sheet';
-import { Check } from 'lucide-react-native';
-import { type RefObject, useEffect, useState } from 'react';
+import {
+  CalendarOff,
+  Check,
+  CheckCircle2,
+  RefreshCw,
+} from 'lucide-react-native';
+import LottieView from 'lottie-react-native';
+import {
+  type RefObject,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PrimaryButton } from '../../../shared/components/PrimaryButton';
 import {
-  addBooking,
   calculateDiscountedFee,
+  type CareBooking,
   PROMO_CODE,
+  subscribeBookings,
 } from '../../../shared/storage/careData';
+import type { AppLanguage } from '../../../shared/types/navigation';
 import { normalize, normalizeVertical } from '../../../shared/utils/responsive';
 import { Colors, Spacing } from '../../../theme';
+import {
+  type BookingDateOption,
+  fetchAvailableSlots,
+  getUpcomingBookingDates,
+  retryBookingSync,
+  type SlotOption,
+  submitBookingOptimistic,
+} from '../../bookings/services/bookingApi';
 import type { ServiceSelectionPayload } from './CategoryServicesSection';
 import {
   sheetBackgroundStyle,
   sheetHandleIndicatorStyle,
   styles,
 } from './HomeSheets.styles';
+
+const SUCCESS_LOTTIE = require('../../../assets/lottie/successpayment.json');
+const FAILED_LOTTIE = require('../../../assets/lottie/Failed.json');
+
+const BOOKING_SNAP_POINTS = ['74%'];
+
+type SlotLoadStatus = 'loading' | 'loaded' | 'empty' | 'error';
+type SheetPhase = 'select' | 'success';
 
 interface QuickBookingSheetProps {
   sheetRef: RefObject<BottomSheetModal | null>;
@@ -43,7 +80,9 @@ function renderBackdrop(props: BottomSheetBackdropProps) {
 }
 
 /**
- * Bottom sheet for confirming a doctor, lab test, or vaccine booking into MMKV.
+ * Gesture-driven bottom sheet for booking a doctor or service:
+ * date picker, async slot loading/empty/error states, instant optimistic confirmation,
+ * background mock reconciliation, and Lottie success/failure animations.
  */
 export function QuickBookingSheet({
   sheetRef,
@@ -52,58 +91,129 @@ export function QuickBookingSheet({
   promoApplied,
   onConfirmed,
 }: QuickBookingSheetProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const safeAreaInsets = useSafeAreaInsets();
+  const lang: AppLanguage = i18n.language === 'hi' ? 'hi' : 'en';
   const displayName = patientName.trim() || t('home.defaultPatientName');
 
-  const defaultOptions: ServiceSelectionPayload[] = [
-    {
-      title: t('home.bentoDoctorVisitTitle'),
-      subtitle: t('home.bentoDoctorVisitTag'),
-      category: 'consult',
-      fee: 500,
-    },
-    {
-      title: t('home.categorySpotlight.cbcTitle'),
-      subtitle: t('home.categorySpotlight.cbcSubtitle'),
-      category: 'labTests',
-      fee: 299,
-    },
-    {
-      title: t('home.categorySpotlight.fluTitle'),
-      subtitle: t('home.categorySpotlight.fluSubtitle'),
-      category: 'vaccine',
-      fee: 799,
-    },
-  ];
+  const defaultOptions: ServiceSelectionPayload[] = useMemo(
+    () => [
+      {
+        title: t('home.bentoDoctorVisitTitle'),
+        subtitle: t('home.bentoDoctorVisitTag'),
+        category: 'consult',
+        fee: 500,
+      },
+      {
+        title: t('home.categorySpotlight.cbcTitle'),
+        subtitle: t('home.categorySpotlight.cbcSubtitle'),
+        category: 'labTests',
+        fee: 299,
+      },
+      {
+        title: t('home.categorySpotlight.fluTitle'),
+        subtitle: t('home.categorySpotlight.fluSubtitle'),
+        category: 'vaccine',
+        fee: 799,
+      },
+    ],
+    [t],
+  );
 
+  const dates: BookingDateOption[] = useMemo(
+    () => getUpcomingBookingDates(lang),
+    [lang],
+  );
+
+  const [isSheetOpen, setIsSheetOpen] = useState(false);
+  const [phase, setPhase] = useState<SheetPhase>('select');
   const [selectedService, setSelectedService] =
     useState<ServiceSelectionPayload>(initialService ?? defaultOptions[0]);
-  const [selectedSlotKey, setSelectedSlotKey] = useState<
-    'morning' | 'evening' | 'tomorrow'
-  >('morning');
+  const [selectedDateIndex, setSelectedDateIndex] = useState(0);
+  const [slotStatus, setSlotStatus] = useState<SlotLoadStatus>('loading');
+  const [slots, setSlots] = useState<SlotOption[]>([]);
+  const [selectedSlot, setSelectedSlot] = useState<string | null>(null);
+  const [confirmedBooking, setConfirmedBooking] =
+    useState<CareBooking | null>(null);
+  const [retryingSync, setRetryingSync] = useState(false);
+
+  const latestRequestId = useRef(0);
+  const confirmedBookingIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    const requestRef = latestRequestId;
+    return () => {
+      requestRef.current += 1;
+    };
+  }, []);
+
+  const activeDate = dates[selectedDateIndex] ?? dates[0];
+
+  const loadSlots = useCallback(
+    async (serviceTitle: string, dateOption: BookingDateOption) => {
+      const requestId = ++latestRequestId.current;
+      setSlotStatus('loading');
+      setSelectedSlot(null);
+
+      try {
+        const available = await fetchAvailableSlots({
+          serviceTitle,
+          dateISO: dateOption.iso,
+          offsetDays: dateOption.offsetDays,
+        });
+        if (requestId !== latestRequestId.current) {
+          return;
+        }
+        setSlots(available);
+        if (available.length === 0) {
+          setSlotStatus('empty');
+          setSelectedSlot(null);
+        } else {
+          setSlotStatus('loaded');
+          setSelectedSlot(available[0].label);
+        }
+      } catch {
+        if (requestId !== latestRequestId.current) {
+          return;
+        }
+        setSlots([]);
+        setSlotStatus('error');
+      }
+    },
+    [],
+  );
 
   useEffect(() => {
     if (initialService) {
       setSelectedService(initialService);
     } else {
-      setSelectedService({
-        title: t('home.bentoDoctorVisitTitle'),
-        subtitle: t('home.bentoDoctorVisitTag'),
-        category: 'consult',
-        fee: 500,
-      });
+      setSelectedService(defaultOptions[0]);
     }
-  }, [initialService, t]);
+    setPhase('select');
+    setSelectedDateIndex(0);
+    setConfirmedBooking(null);
+    confirmedBookingIdRef.current = null;
+  }, [initialService, defaultOptions]);
 
-  const slotOptions: readonly {
-    key: 'morning' | 'evening' | 'tomorrow';
-    label: string;
-  }[] = [
-    { key: 'morning', label: t('home.sheets.slots.morning') },
-    { key: 'evening', label: t('home.sheets.slots.evening') },
-    { key: 'tomorrow', label: t('home.sheets.slots.tomorrow') },
-  ];
+  useEffect(() => {
+    if (isSheetOpen && phase === 'select' && activeDate) {
+      loadSlots(selectedService.title, activeDate);
+    }
+  }, [isSheetOpen, phase, selectedService.title, activeDate, loadSlots]);
+
+  useEffect(() => {
+    const unsubscribe = subscribeBookings(allBookings => {
+      const targetId = confirmedBookingIdRef.current;
+      if (!targetId) {
+        return;
+      }
+      const updated = allBookings.find(item => item.id === targetId);
+      if (updated) {
+        setConfirmedBooking(updated);
+      }
+    });
+    return unsubscribe;
+  }, []);
 
   const finalFee = calculateDiscountedFee(
     selectedService.fee,
@@ -111,124 +221,419 @@ export function QuickBookingSheet({
     promoApplied,
   );
   const promoWasUsed = finalFee < selectedService.fee;
-  const activeSlotLabel =
-    slotOptions.find(item => item.key === selectedSlotKey)?.label ??
-    slotOptions[0].label;
+
+  const handleJumpNextOpenDay = () => {
+    const nextIdx = (selectedDateIndex + 1) % dates.length;
+    setSelectedDateIndex(nextIdx);
+  };
 
   const handleConfirm = () => {
-    addBooking({
+    if (slotStatus !== 'loaded' || !selectedSlot || !activeDate) {
+      return;
+    }
+
+    const { optimisticBooking } = submitBookingOptimistic({
+      doctorId: selectedService.doctorId,
       title: selectedService.title,
       subtitle: selectedService.subtitle,
       category: selectedService.category,
       patientName: displayName,
-      slot: activeSlotLabel,
+      dateISO: activeDate.iso,
+      dateLabel: activeDate.fullLabel,
+      slot: selectedSlot,
       originalFee: selectedService.fee,
       finalFee,
       promoCodeApplied: promoWasUsed ? PROMO_CODE : undefined,
     });
+
+    confirmedBookingIdRef.current = optimisticBooking.id;
+    setConfirmedBooking(optimisticBooking);
+    setPhase('success');
+  };
+
+  const handleRetrySync = async () => {
+    if (!confirmedBooking) {
+      return;
+    }
+    setRetryingSync(true);
+    await retryBookingSync(confirmedBooking.id);
+    setRetryingSync(false);
+  };
+
+  const handleSheetChange = (index: number) => {
+    setIsSheetOpen(index >= 0);
+  };
+
+  const handleDismiss = () => {
+    setIsSheetOpen(false);
+    setPhase('select');
+    setConfirmedBooking(null);
+    confirmedBookingIdRef.current = null;
+  };
+
+  const handleViewBookings = () => {
     sheetRef.current?.dismiss();
     onConfirmed();
+  };
+
+  const handleDone = () => {
+    sheetRef.current?.dismiss();
+  };
+
+  const renderSlotSection = () => {
+    if (slotStatus === 'loading') {
+      return (
+        <View testID="booking-slots-loading" style={styles.slotStateBox}>
+          <View style={styles.slotLoadingHeader}>
+            <ActivityIndicator size="small" color={Colors.primary} />
+            <Text style={styles.slotStateTitle}>
+              {t('home.sheets.loadingSlots')}
+            </Text>
+          </View>
+          <View style={styles.skeletonGrid}>
+            <View style={styles.skeletonPill} />
+            <View style={styles.skeletonPill} />
+            <View style={styles.skeletonPill} />
+            <View style={styles.skeletonPill} />
+          </View>
+        </View>
+      );
+    }
+
+    if (slotStatus === 'empty') {
+      return (
+        <View testID="booking-slots-empty" style={styles.slotCenterBox}>
+          <CalendarOff size={normalize(28)} color={Colors.textSecondary} />
+          <Text style={styles.slotStateTitleCentered}>
+            {t('home.sheets.emptySlotsTitle')}
+          </Text>
+          <Text style={styles.slotStateSubtitleCentered}>
+            {t('home.sheets.emptySlotsSubtitle')}
+          </Text>
+          <Pressable
+            testID="booking-next-day-btn"
+            accessibilityRole="button"
+            onPress={handleJumpNextOpenDay}
+            style={({ pressed }) => [
+              styles.stateActionBtn,
+              pressed && styles.pressed,
+            ]}
+          >
+            <Text style={styles.stateActionBtnText}>
+              {t('home.sheets.nextOpenDayCta')}
+            </Text>
+          </Pressable>
+        </View>
+      );
+    }
+
+    if (slotStatus === 'error') {
+      return (
+        <View testID="booking-slots-error" style={styles.slotErrorBox}>
+          <LottieView
+            source={FAILED_LOTTIE}
+            autoPlay
+            loop={false}
+            style={styles.lottieSmall}
+          />
+          <Text style={styles.slotStateTitleCentered}>
+            {t('home.sheets.errorSlotsTitle')}
+          </Text>
+          <Text style={styles.slotStateSubtitleCentered}>
+            {t('home.sheets.errorSlotsSubtitle')}
+          </Text>
+          <Pressable
+            testID="booking-slots-retry-btn"
+            accessibilityRole="button"
+            onPress={() => loadSlots(selectedService.title, activeDate)}
+            style={({ pressed }) => [
+              styles.errorRetryBtn,
+              pressed && styles.pressed,
+            ]}
+          >
+            <RefreshCw size={normalize(16)} color={Colors.onError} />
+            <Text style={styles.errorRetryBtnText}>
+              {t('home.sheets.retryCta')}
+            </Text>
+          </Pressable>
+        </View>
+      );
+    }
+
+    return (
+      <View testID="booking-slots-grid" style={styles.pillsRow}>
+        {slots.map(slot => {
+          const isActive = selectedSlot === slot.label;
+          return (
+            <Pressable
+              key={slot.id}
+              testID={`booking-slot-${slot.id}`}
+              accessibilityRole="button"
+              onPress={() => setSelectedSlot(slot.label)}
+              style={[styles.pill, isActive && styles.pillActive]}
+            >
+              <Text
+                style={[styles.pillText, isActive && styles.pillTextActive]}
+              >
+                {slot.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    );
+  };
+
+  const renderSyncStatus = () => {
+    if (!confirmedBooking) {
+      return null;
+    }
+
+    if (confirmedBooking.status === 'sync_failed') {
+      return (
+        <View testID="booking-sync-failed" style={styles.syncFailedCard}>
+          <LottieView
+            source={FAILED_LOTTIE}
+            autoPlay
+            loop={false}
+            style={styles.lottieSmall}
+          />
+          <Text style={styles.syncFailedText}>
+            {t('home.sheets.syncFailed')}
+          </Text>
+          <Pressable
+            testID="booking-retry-sync-btn"
+            accessibilityRole="button"
+            disabled={retryingSync}
+            onPress={handleRetrySync}
+            style={({ pressed }) => [
+              styles.errorRetryBtn,
+              pressed && styles.pressed,
+            ]}
+          >
+            <Text style={styles.errorRetryBtnText}>
+              {t('home.sheets.retrySyncCta')}
+            </Text>
+          </Pressable>
+        </View>
+      );
+    }
+
+    if (confirmedBooking.status === 'confirmed') {
+      return (
+        <View testID="booking-sync-confirmed" style={styles.syncPillConfirmed}>
+          <CheckCircle2 size={normalize(16)} color={Colors.success} />
+          <Text style={styles.syncTextConfirmed}>
+            {t('home.sheets.syncConfirmed', {
+              ref: confirmedBooking.serverRef ?? 'TC-OK',
+            })}
+          </Text>
+        </View>
+      );
+    }
+
+    return (
+      <View testID="booking-sync-pending" style={styles.syncPillPending}>
+        <ActivityIndicator size="small" color={Colors.warning} />
+        <Text style={styles.syncTextPending}>
+          {t('home.sheets.syncPending')}
+        </Text>
+      </View>
+    );
   };
 
   return (
     <BottomSheetModal
       ref={sheetRef}
-      enableDynamicSizing
+      snapPoints={BOOKING_SNAP_POINTS}
+      enableOverDrag={false}
+      enablePanDownToClose
+      onChange={handleSheetChange}
+      onDismiss={handleDismiss}
       backdropComponent={renderBackdrop}
       backgroundStyle={sheetBackgroundStyle}
       handleIndicatorStyle={sheetHandleIndicatorStyle}
     >
-      <BottomSheetView
-        style={[
+      <BottomSheetScrollView
+        contentContainerStyle={[
           styles.content,
-          { paddingBottom: safeAreaInsets.bottom + normalizeVertical(Spacing.lg) },
+          { paddingBottom: safeAreaInsets.bottom + normalizeVertical(Spacing.xl) },
         ]}
+        showsVerticalScrollIndicator={false}
       >
-        <View style={styles.header}>
-          <Text style={styles.title}>{t('home.sheets.bookingTitle')}</Text>
-          <Text style={styles.subtitle}>
-            {t('home.sheets.bookingSubtitle', { name: displayName })}
-          </Text>
-        </View>
-
-        {!initialService ? (
+        {phase === 'success' && confirmedBooking ? (
           <>
-            <Text style={styles.fieldLabel}>
-              {t('home.sheets.serviceTypeLabel')}
-            </Text>
-            <View style={styles.pillsRow}>
-              {defaultOptions.map(option => {
-                const isActive = selectedService.title === option.title;
+            <View testID="booking-success-view" style={styles.successHero}>
+              <LottieView
+                source={SUCCESS_LOTTIE}
+                autoPlay
+                loop={false}
+                style={styles.lottieSuccess}
+              />
+              <Text style={styles.successTitle}>
+                {t('home.sheets.successTitle')}
+              </Text>
+              <Text style={styles.successSubtitle}>
+                {t('home.sheets.successSubtitle', {
+                  name: confirmedBooking.patientName,
+                  date: confirmedBooking.dateLabel ?? '',
+                  slot: confirmedBooking.slot,
+                })}
+              </Text>
+            </View>
+
+            {renderSyncStatus()}
+
+            <View style={styles.summaryBox}>
+              <View style={styles.summaryRow}>
+                <Text style={styles.summaryLabel}>{confirmedBooking.title}</Text>
+                <Text style={styles.summaryValue}>
+                  {`₹${confirmedBooking.finalFee}`}
+                </Text>
+              </View>
+              <View style={styles.summaryRow}>
+                <Text style={styles.summaryLabel}>
+                  {confirmedBooking.dateLabel ?? ''}
+                </Text>
+                <Text style={styles.summaryValue}>
+                  {confirmedBooking.slot}
+                </Text>
+              </View>
+            </View>
+
+            <View style={styles.successActions}>
+              <PrimaryButton
+                testID="booking-view-bookings-btn"
+                label={t('home.sheets.viewBookingsCta')}
+                onPress={handleViewBookings}
+              />
+              <Pressable
+                testID="booking-done-btn"
+                accessibilityRole="button"
+                onPress={handleDone}
+                style={({ pressed }) => [
+                  styles.secondaryButton,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Text style={styles.secondaryButtonText}>
+                  {t('home.sheets.doneCta')}
+                </Text>
+              </Pressable>
+            </View>
+          </>
+        ) : (
+          <>
+            <View style={styles.header}>
+              <Text style={styles.title}>{t('home.sheets.bookingTitle')}</Text>
+              <Text style={styles.subtitle}>
+                {t('home.sheets.bookingSubtitle', { name: displayName })}
+              </Text>
+            </View>
+
+            {!initialService ? (
+              <>
+                <Text style={styles.fieldLabel}>
+                  {t('home.sheets.serviceTypeLabel')}
+                </Text>
+                <View style={styles.pillsRow}>
+                  {defaultOptions.map(option => {
+                    const isActive = selectedService.title === option.title;
+                    return (
+                      <Pressable
+                        key={option.title}
+                        accessibilityRole="button"
+                        onPress={() => setSelectedService(option)}
+                        style={[styles.pill, isActive && styles.pillActive]}
+                      >
+                        <Text
+                          style={[
+                            styles.pillText,
+                            isActive && styles.pillTextActive,
+                          ]}
+                        >
+                          {option.title}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </>
+            ) : null}
+
+            <Text style={styles.fieldLabel}>{t('home.sheets.dateLabel')}</Text>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.datesScrollContent}
+            >
+              {dates.map((dateOption, index) => {
+                const isActive = selectedDateIndex === index;
                 return (
                   <Pressable
-                    key={option.title}
+                    key={dateOption.iso}
+                    testID={`booking-date-${index}`}
                     accessibilityRole="button"
-                    onPress={() => setSelectedService(option)}
-                    style={[styles.pill, isActive && styles.pillActive]}
+                    onPress={() => setSelectedDateIndex(index)}
+                    style={[
+                      styles.dateCard,
+                      isActive && styles.dateCardActive,
+                    ]}
                   >
                     <Text
                       style={[
-                        styles.pillText,
-                        isActive && styles.pillTextActive,
+                        styles.dateDayText,
+                        isActive && styles.dateTextActive,
                       ]}
                     >
-                      {option.title}
+                      {dateOption.dayShort}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.dateNumText,
+                        isActive && styles.dateTextActive,
+                      ]}
+                    >
+                      {dateOption.dateNum}
                     </Text>
                   </Pressable>
                 );
               })}
-            </View>
-          </>
-        ) : null}
+            </ScrollView>
 
-        <Text style={styles.fieldLabel}>{t('home.sheets.slotLabel')}</Text>
-        <View style={styles.pillsRow}>
-          {slotOptions.map(slot => {
-            const isActive = selectedSlotKey === slot.key;
-            return (
-              <Pressable
-                key={slot.key}
-                accessibilityRole="button"
-                onPress={() => setSelectedSlotKey(slot.key)}
-                style={[styles.pill, isActive && styles.pillActive]}
-              >
-                <Text
-                  style={[styles.pillText, isActive && styles.pillTextActive]}
-                >
-                  {slot.label}
+            <Text style={styles.fieldLabel}>{t('home.sheets.slotLabel')}</Text>
+            {renderSlotSection()}
+
+            <View style={styles.summaryBox}>
+              <View style={styles.summaryRow}>
+                <Text style={styles.summaryLabel}>{selectedService.title}</Text>
+                <Text style={styles.summaryValue}>{`₹${finalFee}`}</Text>
+              </View>
+              <View style={styles.summaryRow}>
+                <Text style={styles.summaryLabel}>
+                  {t('home.sheets.patientLabel')}
                 </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-
-        <View style={styles.summaryBox}>
-          <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel}>{selectedService.title}</Text>
-            <Text style={styles.summaryValue}>{`₹${finalFee}`}</Text>
-          </View>
-          <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel}>
-              {t('home.sheets.patientLabel')}
-            </Text>
-            <Text style={styles.summaryValue}>{displayName}</Text>
-          </View>
-          {promoWasUsed ? (
-            <View style={styles.promoBadge}>
-              <Text style={styles.promoBadgeText}>
-                {t('home.sheets.promoAppliedNote')}
-              </Text>
+                <Text style={styles.summaryValue}>{displayName}</Text>
+              </View>
+              {promoWasUsed ? (
+                <View style={styles.promoBadge}>
+                  <Text style={styles.promoBadgeText}>
+                    {t('home.sheets.promoAppliedNote')}
+                  </Text>
+                </View>
+              ) : null}
             </View>
-          ) : null}
-        </View>
 
-        <PrimaryButton
-          testID="confirm-booking-btn"
-          label={t('home.sheets.confirmBookingCta')}
-          onPress={handleConfirm}
-          rightIcon={<Check size={normalize(18)} color={Colors.onPrimary} />}
-        />
-      </BottomSheetView>
+            <PrimaryButton
+              testID="confirm-booking-btn"
+              label={t('home.sheets.confirmBookingCta')}
+              disabled={slotStatus !== 'loaded' || !selectedSlot}
+              onPress={handleConfirm}
+              rightIcon={<Check size={normalize(18)} color={Colors.onPrimary} />}
+            />
+          </>
+        )}
+      </BottomSheetScrollView>
     </BottomSheetModal>
   );
 }
