@@ -22,6 +22,7 @@ import {
   type MockNetworkConfig,
   resetMockNetworkConfig,
   setEmptyDoctors,
+  setFailBookingSync,
   setFailFetch,
   setFestivalMode,
   setLatencyMode,
@@ -251,6 +252,37 @@ export function ProfileScreen({ navigation }: Props) {
             activeColor={Colors.error}
             value={simConfig.failFetch}
             onValueChange={val => setFailFetch(val)}
+          />
+        </View>
+
+        <View
+          style={[
+            styles.switchRow,
+            simConfig.failBookingSync && styles.switchRowDanger,
+          ]}
+        >
+          <View
+            style={[
+              styles.switchIconBox,
+              simConfig.failBookingSync && styles.switchIconBoxDanger,
+            ]}
+          >
+            <WifiOff
+              size={normalize(16)}
+              color={
+                simConfig.failBookingSync ? Colors.error : Colors.textSecondary
+              }
+            />
+          </View>
+          <Text style={styles.switchLabel}>
+            {t('resilience.simFailBookingLabel')}
+          </Text>
+          <AnimatedToggleSwitch
+            testID="sim-fail-booking-switch"
+            accessibilityLabel={t('resilience.simFailBookingLabel')}
+            activeColor={Colors.error}
+            value={simConfig.failBookingSync}
+            onValueChange={val => setFailBookingSync(val)}
           />
         </View>
 

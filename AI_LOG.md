@@ -270,7 +270,22 @@ This log tracks the prompts and architectural decisions that shaped **Tapza Care
   - Added an automated test in `__tests__/mockBackend.test.tsx` verifying first-press interception + snackbar display, 2.2s auto-dismiss, and second-press exit.
 - **Rejected / Corrected:**
   - **Focused-only `BackHandler` listener inside `HomeScreen` (`useIsFocused`):** Avoids hijacking back navigation on inner tabs or stack screens (`Doctors`, `PrescriptionDetail`).
-- **Verified:** Ran `npx tsc --noEmit`, `npm run lint`, and `npm test` after the final code edit — all passed (0 TypeScript errors, 0 ESLint errors or warnings, 6/6 Jest suites and 26/26 tests passing). Native Android/iOS builds were not run.
+- **Verified:** Ran `npx tsc --noEmit`, `npm run lint`, and `npm test` after the final code edit — all passed (0 TypeScript errors, 0 ESLint errors or warnings, 6/6 Jest suites and 27/27 tests passing). Native Android/iOS builds were not run.
+
+---
+
+---
+
+## 18. Forced Booking Sync Failure Switch (Profile & Booking Flow)
+
+- **Prompt / Intent:** Add an accessible switch to force booking confirmation failure inside the booking flow without blocking doctor/slot loading so failure and retry recovery can be tested directly.
+- **Outcome:**
+  - Added `failBookingSync` (`setFailBookingSync`, `shouldSimulateBookingFailure()`) in `src/shared/services/mockNetworkConfig.ts`, persisted in MMKV and reset by `resetMockNetworkConfig()`.
+  - Updated `mockBackend.ts` (`POST /bookings`) and `bookingApi.ts` (`submitBookingOptimistic`, `retryBookingSync`) to fail when `shouldSimulateBookingFailure()` is active, while keeping `GET /config`, `GET /doctors`, and `GET /slots` working normally.
+  - Added the **"Force booking sync failure"** `AnimatedToggleSwitch` in `ProfileScreen.tsx` (`sim-fail-booking-switch`), and updated `QuickBookingSheet.tsx` with three clean states: a `pending_sync` confirming loader hero (`booking-pending-view` with `ActivityIndicator` so `"Booking confirmed!"` never flashes prematurely), `confirmed` (`SUCCESS_LOTTIE` + `"Booking confirmed!"` + **View bookings** / **Done** + double-buzz), and `sync_failed` (`FAILED_LOTTIE` + red **"Booking failed"** `booking-failed-view` + **Retry sync** / **Pick another slot** and **Go back** instead of **View bookings** / **Done**), plus EN/HI localization and updated tests in `__tests__/booking.test.tsx`.
+- **Rejected / Corrected:**
+  - **Dedicated `failBookingSync` switch in `ProfileScreen.tsx` + loader hero during `pending_sync`:** Reusing `failFetch` blocked `/doctors` and `/slots`, and rendering `SUCCESS_LOTTIE` / `"Booking confirmed!"` while `pending_sync` caused a brief success flash right before transitioning to `Booking failed`. Showing a neutral confirming loader prevents false success feedback.
+- **Verified:** Ran `npx tsc --noEmit`, `npm run lint`, and `npm test` after the final code edit — all passed (0 TypeScript errors, 0 ESLint errors or warnings, 6/6 Jest suites and 27/27 tests passing). Native Android/iOS builds were not run.
 
 
 

@@ -175,8 +175,14 @@ export const hi: TranslationSchema = {
       promoAppliedNote: 'TAPZA20 लागू (लैब टेस्ट पर 20% छूट)',
       totalLabel: 'कुल शुल्क',
       confirmBookingCta: 'बुकिंग कन्फ़र्म करें',
+      confirmingTitle: 'आपकी बुकिंग कन्फ़र्म हो रही है...',
+      confirmingSubtitle:
+        '{{name}} के लिए {{date}}, {{slot}} की उपलब्धता जांची जा रही है।',
       successTitle: 'बुकिंग कन्फ़र्म हो गई!',
       successSubtitle: '{{name}} के लिए {{date}}, {{slot}} पर शेड्यूल हो गया।',
+      failedTitle: 'बुकिंग विफल रही',
+      failedSubtitle:
+        '{{name}} के लिए {{date}}, {{slot}} पर बुकिंग कन्फ़र्म नहीं हो सकी।',
       syncPending: 'क्लिनिक से कन्फ़र्म हो रहा है...',
       syncConfirmed: 'कन्फ़र्म · संदर्भ #{{ref}}',
       syncFailed: 'सिंक में देरी · पुनः प्रयास करें',
@@ -309,6 +315,7 @@ export const hi: TranslationSchema = {
       'धीमा नेटवर्क स्केलेटन, विफल कॉन्फ़िग फेच और खाली सूची यहाँ से टेस्ट करें।',
     simSlowLabel: 'धीमा नेटवर्क (2.2s विलंब)',
     simFailLabel: 'कॉन्फ़िग व API फेच विफल करें',
+    simFailBookingLabel: 'बुकिंग कन्फ़र्मेशन विफल करें',
     simEmptyDoctorsLabel: 'खाली डॉक्टर सूची दिखाएं',
     simFestivalLabel: 'फेस्टिवल थीम (/config)',
     simClearCacheCta: 'कैश्ड कॉन्फ़िग साफ़ करें',

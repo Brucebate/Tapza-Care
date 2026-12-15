@@ -174,8 +174,14 @@ export const en = {
       promoAppliedNote: 'TAPZA20 applied (20% off lab test)',
       totalLabel: 'Payable fee',
       confirmBookingCta: 'Confirm booking',
+      confirmingTitle: 'Confirming your booking...',
+      confirmingSubtitle:
+        'Checking slot availability for {{name}} on {{date}} at {{slot}}.',
       successTitle: 'Booking confirmed!',
       successSubtitle: 'Scheduled for {{name}} on {{date}} at {{slot}}.',
+      failedTitle: 'Booking failed',
+      failedSubtitle:
+        'Could not confirm appointment for {{name}} on {{date}} at {{slot}}.',
       syncPending: 'Confirming with clinic...',
       syncConfirmed: 'Confirmed · Ref #{{ref}}',
       syncFailed: 'Confirmation delayed · Tap retry',
@@ -309,6 +315,7 @@ export const en = {
       'Test slow network skeletons, failed config fetches, and empty lists.',
     simSlowLabel: 'Slow network (2.2s latency)',
     simFailLabel: 'Fail config & API fetches',
+    simFailBookingLabel: 'Force booking sync failure',
     simEmptyDoctorsLabel: 'Simulate empty doctors list',
     simFestivalLabel: 'Festival theme (/config)',
     simClearCacheCta: 'Clear cached config',
@@ -486,8 +493,12 @@ export type TranslationSchema = {
       promoAppliedNote: string;
       totalLabel: string;
       confirmBookingCta: string;
+      confirmingTitle: string;
+      confirmingSubtitle: string;
       successTitle: string;
       successSubtitle: string;
+      failedTitle: string;
+      failedSubtitle: string;
       syncPending: string;
       syncConfirmed: string;
       syncFailed: string;
@@ -613,6 +624,7 @@ export type TranslationSchema = {
     simSectionSubtitle: string;
     simSlowLabel: string;
     simFailLabel: string;
+    simFailBookingLabel: string;
     simEmptyDoctorsLabel: string;
     simFestivalLabel: string;
     simClearCacheCta: string;

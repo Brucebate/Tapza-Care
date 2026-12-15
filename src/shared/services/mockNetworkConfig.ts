@@ -5,6 +5,7 @@ export type LatencyMode = 'normal' | 'slow';
 export interface MockNetworkConfig {
   latencyMode: LatencyMode;
   failFetch: boolean;
+  failBookingSync: boolean;
   emptyDoctors: boolean;
   festivalMode: boolean;
 }
@@ -15,6 +16,7 @@ type ConfigListener = (config: MockNetworkConfig) => void;
 const Keys = {
   latencyMode: 'tapza.sim.latencyMode',
   failFetch: 'tapza.sim.failFetch',
+  failBookingSync: 'tapza.sim.failBookingSync',
   emptyDoctors: 'tapza.sim.emptyDoctors',
   festivalMode: 'tapza.sim.festivalMode',
 } as const;
@@ -44,6 +46,7 @@ export function getMockNetworkConfig(): MockNetworkConfig {
   return {
     latencyMode: rawLatency === 'slow' ? 'slow' : 'normal',
     failFetch: storage.getBoolean(Keys.failFetch) ?? false,
+    failBookingSync: storage.getBoolean(Keys.failBookingSync) ?? false,
     emptyDoctors: storage.getBoolean(Keys.emptyDoctors) ?? false,
     festivalMode: storage.getBoolean(Keys.festivalMode) ?? false,
   };
@@ -58,6 +61,15 @@ export function setLatencyMode(mode: LatencyMode): MockNetworkConfig {
 
 export function setFailFetch(failFetch: boolean): MockNetworkConfig {
   storage.set(Keys.failFetch, failFetch);
+  const next = getMockNetworkConfig();
+  notifyListeners(next);
+  return next;
+}
+
+export function setFailBookingSync(
+  failBookingSync: boolean,
+): MockNetworkConfig {
+  storage.set(Keys.failBookingSync, failBookingSync);
   const next = getMockNetworkConfig();
   notifyListeners(next);
   return next;
@@ -80,6 +92,7 @@ export function setFestivalMode(festivalMode: boolean): MockNetworkConfig {
 export function resetMockNetworkConfig(): MockNetworkConfig {
   storage.remove(Keys.latencyMode);
   storage.remove(Keys.failFetch);
+  storage.remove(Keys.failBookingSync);
   storage.remove(Keys.emptyDoctors);
   storage.remove(Keys.festivalMode);
   const next = getMockNetworkConfig();
@@ -110,4 +123,9 @@ export async function simulateNetworkDelay(kind: RequestKind): Promise<void> {
 
 export function shouldSimulateFailure(): boolean {
   return getMockNetworkConfig().failFetch;
+}
+
+export function shouldSimulateBookingFailure(): boolean {
+  const { failFetch, failBookingSync } = getMockNetworkConfig();
+  return failFetch || failBookingSync;
 }

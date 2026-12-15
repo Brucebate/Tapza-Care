@@ -4,7 +4,7 @@ import {
   mockRequest,
 } from '../../../shared/services/mockBackend';
 import {
-  shouldSimulateFailure,
+  shouldSimulateBookingFailure,
   simulateNetworkDelay,
 } from '../../../shared/services/mockNetworkConfig';
 import {
@@ -237,7 +237,7 @@ export function submitBookingOptimistic(
 
   const reconcilePromise = (async (): Promise<CareBooking | undefined> => {
     try {
-      if (options?.simulateServerFailure || shouldSimulateFailure()) {
+      if (options?.simulateServerFailure || shouldSimulateBookingFailure()) {
         await simulateNetworkDelay('sync');
         const failedList = updateBookingStatus(booking.id, {
           status: 'sync_failed',
@@ -292,7 +292,7 @@ export async function retryBookingSync(
   });
 
   try {
-    if (options?.simulateServerFailure || shouldSimulateFailure()) {
+    if (options?.simulateServerFailure || shouldSimulateBookingFailure()) {
       await simulateNetworkDelay('sync');
       const failedList = updateBookingStatus(bookingId, {
         status: 'sync_failed',

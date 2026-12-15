@@ -362,6 +362,17 @@ export const styles = StyleSheet.create({
     width: normalize(120),
     height: normalize(120),
   },
+  pendingLoaderBox: {
+    width: normalize(88),
+    height: normalize(88),
+    borderRadius: Radii.full,
+    backgroundColor: Colors.surfaceMint,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: normalizeVertical(Spacing.xs),
+  },
   successHero: {
     alignItems: 'center',
     gap: normalizeVertical(Spacing.xs),
@@ -369,6 +380,11 @@ export const styles = StyleSheet.create({
   successTitle: {
     ...responsiveText(Typography.sectionHeading),
     color: Colors.textPrimary,
+    textAlign: 'center',
+  },
+  failedTitle: {
+    ...responsiveText(Typography.sectionHeading),
+    color: Colors.error,
     textAlign: 'center',
   },
   successSubtitle: {

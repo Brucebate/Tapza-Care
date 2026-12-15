@@ -19,6 +19,11 @@ import { DOCTORS } from '../src/features/doctors/data/doctors';
 import { AvailableDoctorsSection } from '../src/features/home/components/AvailableDoctorsSection';
 import { FamilyWellnessSection } from '../src/features/home/components/FamilyWellnessSection';
 import { QuickBookingSheet } from '../src/features/home/components/QuickBookingSheet';
+import { ProfileScreen } from '../src/features/profile';
+import {
+  resetMockNetworkConfig,
+  shouldSimulateBookingFailure,
+} from '../src/shared/services/mockNetworkConfig';
 import { getBookings, removeBooking } from '../src/shared/storage/careData';
 import { storage } from '../src/shared/storage/mmkv';
 
@@ -34,6 +39,7 @@ jest.mock('@react-navigation/native', () => {
 describe('Doctor Visit navigation & Booking flow', () => {
   beforeEach(() => {
     storage.clearAll();
+    resetMockNetworkConfig();
     resetTransientSlotErrors();
   });
 
@@ -234,8 +240,11 @@ describe('Doctor Visit navigation & Booking flow', () => {
       tree.root.findByProps({ testID: 'confirm-booking-btn' }).props.onPress();
     });
     expect(
-      tree.root.findByProps({ testID: 'booking-success-view' }),
+      tree.root.findByProps({ testID: 'booking-pending-view' }),
     ).toBeTruthy();
+    expect(
+      tree.root.findAllByProps({ testID: 'booking-success-view' }),
+    ).toHaveLength(0);
     expect(
       tree.root.findByProps({ testID: 'booking-sync-pending' }),
     ).toBeTruthy();
@@ -245,10 +254,17 @@ describe('Doctor Visit navigation & Booking flow', () => {
       jest.advanceTimersByTime(800);
     });
     expect(
+      tree.root.findByProps({ testID: 'booking-success-view' }),
+    ).toBeTruthy();
+    expect(
       tree.root.findByProps({ testID: 'booking-sync-confirmed' }),
     ).toBeTruthy();
     expect(vibrateSpy).toHaveBeenCalled();
     vibrateSpy.mockRestore();
+
+    await ReactTestRenderer.act(async () => {
+      tree.unmount();
+    });
   });
 
   test('AvailableDoctorsSection optimistically updates UI when a doctor is booked and resets on cancellation', async () => {
@@ -446,6 +462,143 @@ describe('Doctor Visit navigation & Booking flow', () => {
 
     await ReactTestRenderer.act(async () => {
       tree.unmount();
+    });
+  });
+
+  test('Force booking failure switch in ProfileScreen shows Booking failed UI (not confirmed) and recovers on retry', async () => {
+    jest.useFakeTimers();
+
+    // 1. Toggle sim-fail-booking-switch in ProfileScreen
+    const profileNav = {
+      navigate: jest.fn(),
+      getParent: jest.fn(() => ({ reset: jest.fn() })),
+    } as unknown as React.ComponentProps<typeof ProfileScreen>['navigation'];
+
+    let profileTree!: ReactTestRenderer.ReactTestRenderer;
+    await ReactTestRenderer.act(async () => {
+      profileTree = ReactTestRenderer.create(
+        <ProfileScreen
+          navigation={profileNav}
+          route={{ key: 'Profile', name: 'Profile' }}
+        />,
+      );
+    });
+
+    await ReactTestRenderer.act(async () => {
+      profileTree.root
+        .findByProps({ testID: 'sim-fail-booking-switch' })
+        .props.onValueChange(true);
+    });
+    expect(shouldSimulateBookingFailure()).toBe(true);
+
+    // 2. Open QuickBookingSheet -> doctors & slots load normally (no switch inside sheet)
+    const sheetRef = React.createRef<BottomSheetModal>();
+    let sheetTree!: ReactTestRenderer.ReactTestRenderer;
+    await ReactTestRenderer.act(async () => {
+      sheetTree = ReactTestRenderer.create(
+        <QuickBookingSheet
+          sheetRef={sheetRef}
+          initialService={{
+            doctorId: 'ananya',
+            title: 'Dr. Ananya Reddy',
+            subtitle: 'General Physician',
+            category: 'consult',
+            fee: 500,
+          }}
+          patientName="Priya"
+          promoApplied={false}
+          onConfirmed={jest.fn()}
+        />,
+      );
+    });
+
+    await ReactTestRenderer.act(async () => {
+      sheetTree.root
+        .findByProps({ enablePanDownToClose: true })
+        .props.onChange(0);
+    });
+    await ReactTestRenderer.act(async () => {
+      jest.advanceTimersByTime(350);
+    });
+
+    expect(
+      sheetTree.root.findByProps({ testID: 'booking-slots-grid' }),
+    ).toBeTruthy();
+    expect(
+      sheetTree.root.findAllByProps({ testID: 'booking-force-fail-switch' }),
+    ).toHaveLength(0);
+
+    const vibrateSpy = jest
+      .spyOn(Vibration, 'vibrate')
+      .mockImplementation(() => {});
+
+    // 3. Confirm booking -> shows pending loader (no Booking confirmed flash) -> settles to Booking Failed hero
+    await ReactTestRenderer.act(async () => {
+      sheetTree.root
+        .findByProps({ testID: 'confirm-booking-btn' })
+        .props.onPress();
+    });
+    expect(
+      sheetTree.root.findByProps({ testID: 'booking-pending-view' }),
+    ).toBeTruthy();
+    expect(
+      sheetTree.root.findAllByProps({ testID: 'booking-success-view' }),
+    ).toHaveLength(0);
+    expect(
+      sheetTree.root.findByProps({ testID: 'booking-sync-pending' }),
+    ).toBeTruthy();
+
+    await ReactTestRenderer.act(async () => {
+      jest.advanceTimersByTime(800);
+    });
+    expect(
+      sheetTree.root.findByProps({ testID: 'booking-failed-view' }),
+    ).toBeTruthy();
+    expect(
+      sheetTree.root.findAllByProps({ testID: 'booking-success-view' }),
+    ).toHaveLength(0);
+    expect(
+      sheetTree.root.findAllByProps({ testID: 'booking-view-bookings-btn' }),
+    ).toHaveLength(0);
+    expect(
+      sheetTree.root.findAllByProps({ testID: 'booking-done-btn' }),
+    ).toHaveLength(0);
+    expect(
+      sheetTree.root.findByProps({ testID: 'booking-failed-back-btn' }),
+    ).toBeTruthy();
+    expect(
+      sheetTree.root.findByProps({ testID: 'booking-sync-failed' }),
+    ).toBeTruthy();
+    expect(vibrateSpy).not.toHaveBeenCalled();
+
+    // 4. Turn switch OFF in ProfileScreen and tap Retry sync -> recovers to Booking confirmed + double-buzz
+    await ReactTestRenderer.act(async () => {
+      profileTree.root
+        .findByProps({ testID: 'sim-fail-booking-switch' })
+        .props.onValueChange(false);
+    });
+    expect(shouldSimulateBookingFailure()).toBe(false);
+
+    await ReactTestRenderer.act(async () => {
+      sheetTree.root
+        .findByProps({ testID: 'booking-retry-sync-btn' })
+        .props.onPress();
+    });
+    await ReactTestRenderer.act(async () => {
+      jest.advanceTimersByTime(800);
+    });
+    expect(
+      sheetTree.root.findByProps({ testID: 'booking-success-view' }),
+    ).toBeTruthy();
+    expect(
+      sheetTree.root.findByProps({ testID: 'booking-sync-confirmed' }),
+    ).toBeTruthy();
+    expect(vibrateSpy).toHaveBeenCalled();
+    vibrateSpy.mockRestore();
+
+    await ReactTestRenderer.act(async () => {
+      sheetTree.unmount();
+      profileTree.unmount();
     });
   });
 });

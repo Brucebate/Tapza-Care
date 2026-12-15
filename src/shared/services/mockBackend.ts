@@ -15,6 +15,7 @@ import {
 } from './mockData';
 import {
   getMockNetworkConfig,
+  shouldSimulateBookingFailure,
   shouldSimulateFailure,
   simulateNetworkDelay,
 } from './mockNetworkConfig';
@@ -353,7 +354,7 @@ export async function mockRequest<T>(
 
   if (method === 'POST' && path === '/bookings') {
     await simulateNetworkDelay('sync');
-    if (shouldSimulateFailure()) {
+    if (shouldSimulateBookingFailure()) {
       throw new MockHttpError(
         500,
         'BOOKING_SYNC_FAILED',

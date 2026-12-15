@@ -602,12 +602,6 @@ export function QuickBookingSheet({
         confirmedBooking.syncError === 'SLOT_ALREADY_TAKEN';
       return (
         <View testID="booking-sync-failed" style={styles.syncFailedCard}>
-          <LottieView
-            source={FAILED_LOTTIE}
-            autoPlay
-            loop={false}
-            style={styles.lottieSmall}
-          />
           <Text style={styles.syncFailedText}>
             {isSlotConflict
               ? t('home.sheets.slotTakenError')
@@ -691,24 +685,61 @@ export function QuickBookingSheet({
       >
         {phase === 'success' && confirmedBooking ? (
           <>
-            <View testID="booking-success-view" style={styles.successHero}>
-              <LottieView
-                source={SUCCESS_LOTTIE}
-                autoPlay
-                loop={false}
-                style={styles.lottieSuccess}
-              />
-              <Text style={styles.successTitle}>
-                {t('home.sheets.successTitle')}
-              </Text>
-              <Text style={styles.successSubtitle}>
-                {t('home.sheets.successSubtitle', {
-                  name: confirmedBooking.patientName,
-                  date: confirmedBooking.dateLabel ?? '',
-                  slot: confirmedBooking.slot,
-                })}
-              </Text>
-            </View>
+            {confirmedBooking.status === 'sync_failed' ? (
+              <View testID="booking-failed-view" style={styles.successHero}>
+                <LottieView
+                  source={FAILED_LOTTIE}
+                  autoPlay
+                  loop={false}
+                  style={styles.lottieSuccess}
+                />
+                <Text style={styles.failedTitle}>
+                  {t('home.sheets.failedTitle')}
+                </Text>
+                <Text style={styles.successSubtitle}>
+                  {t('home.sheets.failedSubtitle', {
+                    name: confirmedBooking.patientName,
+                    date: confirmedBooking.dateLabel ?? '',
+                    slot: confirmedBooking.slot,
+                  })}
+                </Text>
+              </View>
+            ) : confirmedBooking.status === 'confirmed' ? (
+              <View testID="booking-success-view" style={styles.successHero}>
+                <LottieView
+                  source={SUCCESS_LOTTIE}
+                  autoPlay
+                  loop={false}
+                  style={styles.lottieSuccess}
+                />
+                <Text style={styles.successTitle}>
+                  {t('home.sheets.successTitle')}
+                </Text>
+                <Text style={styles.successSubtitle}>
+                  {t('home.sheets.successSubtitle', {
+                    name: confirmedBooking.patientName,
+                    date: confirmedBooking.dateLabel ?? '',
+                    slot: confirmedBooking.slot,
+                  })}
+                </Text>
+              </View>
+            ) : (
+              <View testID="booking-pending-view" style={styles.successHero}>
+                <View style={styles.pendingLoaderBox}>
+                  <ActivityIndicator size="large" color={Colors.primary} />
+                </View>
+                <Text style={styles.successTitle}>
+                  {t('home.sheets.confirmingTitle')}
+                </Text>
+                <Text style={styles.successSubtitle}>
+                  {t('home.sheets.confirmingSubtitle', {
+                    name: confirmedBooking.patientName,
+                    date: confirmedBooking.dateLabel ?? '',
+                    slot: confirmedBooking.slot,
+                  })}
+                </Text>
+              </View>
+            )}
 
             {renderSyncStatus()}
 
@@ -729,26 +760,44 @@ export function QuickBookingSheet({
               </View>
             </View>
 
-            <View style={styles.successActions}>
-              <PrimaryButton
-                testID="booking-view-bookings-btn"
-                label={t('home.sheets.viewBookingsCta')}
-                onPress={handleViewBookings}
-              />
-              <Pressable
-                testID="booking-done-btn"
-                accessibilityRole="button"
-                onPress={handleDone}
-                style={({ pressed }) => [
-                  styles.secondaryButton,
-                  pressed && styles.pressed,
-                ]}
-              >
-                <Text style={styles.secondaryButtonText}>
-                  {t('home.sheets.doneCta')}
-                </Text>
-              </Pressable>
-            </View>
+            {confirmedBooking.status === 'sync_failed' ? (
+              <View style={styles.successActions}>
+                <Pressable
+                  testID="booking-failed-back-btn"
+                  accessibilityRole="button"
+                  onPress={handlePickAnotherSlot}
+                  style={({ pressed }) => [
+                    styles.secondaryButton,
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <Text style={styles.secondaryButtonText}>
+                    {t('common.goBack')}
+                  </Text>
+                </Pressable>
+              </View>
+            ) : (
+              <View style={styles.successActions}>
+                <PrimaryButton
+                  testID="booking-view-bookings-btn"
+                  label={t('home.sheets.viewBookingsCta')}
+                  onPress={handleViewBookings}
+                />
+                <Pressable
+                  testID="booking-done-btn"
+                  accessibilityRole="button"
+                  onPress={handleDone}
+                  style={({ pressed }) => [
+                    styles.secondaryButton,
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <Text style={styles.secondaryButtonText}>
+                    {t('home.sheets.doneCta')}
+                  </Text>
+                </Pressable>
+              </View>
+            )}
           </>
         ) : (
           <>
