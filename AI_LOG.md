@@ -274,8 +274,6 @@ This log tracks the prompts and architectural decisions that shaped **Tapza Care
 
 ---
 
----
-
 ## 18. Forced Booking Sync Failure Switch (Profile & Booking Flow)
 
 - **Prompt / Intent:** Add an accessible switch to force booking confirmation failure inside the booking flow without blocking doctor/slot loading so failure and retry recovery can be tested directly.
@@ -286,6 +284,22 @@ This log tracks the prompts and architectural decisions that shaped **Tapza Care
 - **Rejected / Corrected:**
   - **Dedicated `failBookingSync` switch in `ProfileScreen.tsx` + loader hero during `pending_sync`:** Reusing `failFetch` blocked `/doctors` and `/slots`, and rendering `SUCCESS_LOTTIE` / `"Booking confirmed!"` while `pending_sync` caused a brief success flash right before transitioning to `Booking failed`. Showing a neutral confirming loader prevents false success feedback.
 - **Verified:** Ran `npx tsc --noEmit`, `npm run lint`, and `npm test` after the final code edit — all passed (0 TypeScript errors, 0 ESLint errors or warnings, 6/6 Jest suites and 27/27 tests passing). Native Android/iOS builds were not run.
+
+---
+
+---
+
+## 19. Onboarding Step 1 Icon Cleanup & Reset Bookings / Prescriptions Controls
+
+- **Prompt / Intent:** Remove the background wrapper card/halo around the Tapza logo on Onboarding Step 1, and add controls to delete bookings and reset added prescriptions back to clean initial state.
+- **Outcome:**
+  - Updated `OnboardingWelcomeContent.tsx` and `OnboardingWelcomeContent.styles.ts` to remove `LinearGradient` (`heroHalo`) and `View` (`heroLogoCard`) wrapper backgrounds/borders so `tapza.png` renders cleanly without box/halo chrome.
+  - Added `clearAllBookings()` and `resetPrescriptionsToDefault()` in `src/shared/storage/careData.ts`.
+  - Updated `BookingsScreen.tsx` to render a direct **Delete** button (`delete-failed-booking-*`) on `sync_failed` bookings without triggering the refund popup, and added **Delete bookings** (`sim-clear-bookings-btn`) and **Reset prescriptions** (`sim-reset-rx-btn`) recovery controls inside `ProfileScreen.tsx` (+ EN/HI copy in `en.ts` & `hi.ts` and unit tests in `__tests__/booking.test.tsx`).
+- **Rejected / Corrected:**
+  - **Direct Delete button on `sync_failed` bookings + Profile 1-tap reset buttons instead of deleting via refund cancellation:** Failed bookings were never confirmed/charged, so showing a refund snackbar would be misleading; Profile recovery buttons restore clean demo state without wiping onboarding or theme switches.
+- **Verified:** Ran `npx tsc --noEmit`, `npm run lint`, and `npm test` after the final code edit — all passed (0 TypeScript errors, 0 ESLint errors or warnings, 6/6 Jest suites and 28/28 tests passing). Native Android/iOS builds were not run.
+
 
 
 

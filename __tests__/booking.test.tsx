@@ -24,7 +24,12 @@ import {
   resetMockNetworkConfig,
   shouldSimulateBookingFailure,
 } from '../src/shared/services/mockNetworkConfig';
-import { getBookings, removeBooking } from '../src/shared/storage/careData';
+import {
+  addPrescription,
+  getBookings,
+  getPrescriptions,
+  removeBooking,
+} from '../src/shared/storage/careData';
 import { storage } from '../src/shared/storage/mmkv';
 
 jest.mock('@react-navigation/native', () => {
@@ -598,6 +603,116 @@ describe('Doctor Visit navigation & Booking flow', () => {
 
     await ReactTestRenderer.act(async () => {
       sheetTree.unmount();
+      profileTree.unmount();
+    });
+  });
+
+  test('ProfileScreen Delete bookings & Reset prescriptions buttons restore clean state and BookingsScreen deletes failed bookings directly', async () => {
+    jest.useFakeTimers();
+    const dates = getUpcomingBookingDates('en');
+
+    // Create a failed booking and verify BookingsScreen deletes it without refund modal/snackbar
+    const failedSub = submitBookingOptimistic(
+      {
+        doctorId: 'ananya',
+        title: 'Dr. Ananya Reddy',
+        subtitle: 'General Physician',
+        category: 'consult',
+        patientName: 'Priya',
+        dateISO: dates[0].iso,
+        dateLabel: dates[0].fullLabel,
+        slot: '09:30 AM',
+        originalFee: 500,
+        finalFee: 500,
+      },
+      { simulateServerFailure: true },
+    );
+    jest.advanceTimersByTime(800);
+    await failedSub.reconcilePromise;
+
+    const bookingsNav = {
+      navigate: jest.fn(),
+      goBack: jest.fn(),
+    } as unknown as React.ComponentProps<typeof BookingsScreen>['navigation'];
+
+    let bookingsTree!: ReactTestRenderer.ReactTestRenderer;
+    await ReactTestRenderer.act(async () => {
+      bookingsTree = ReactTestRenderer.create(
+        <BookingsScreen
+          navigation={bookingsNav}
+          route={{ key: 'Bookings', name: 'Bookings' }}
+        />,
+      );
+    });
+
+    await ReactTestRenderer.act(async () => {
+      bookingsTree.root
+        .findByProps({
+          testID: `delete-failed-booking-${failedSub.optimisticBooking.id}`,
+        })
+        .props.onPress();
+    });
+    expect(getBookings()).toHaveLength(0);
+    expect(
+      bookingsTree.root.findAllByProps({ testID: 'refund-snackbar' }),
+    ).toHaveLength(0);
+
+    // Add a booking and a custom prescription, then clear both via ProfileScreen
+    const confirmedSub = submitBookingOptimistic({
+      doctorId: 'rahul',
+      title: 'Dr. Rahul Sharma',
+      subtitle: 'Cardiologist',
+      category: 'consult',
+      patientName: 'Priya',
+      dateISO: dates[0].iso,
+      dateLabel: dates[0].fullLabel,
+      slot: '04:00 PM',
+      originalFee: 900,
+      finalFee: 900,
+    });
+    jest.advanceTimersByTime(800);
+    await confirmedSub.reconcilePromise;
+    expect(getBookings()).toHaveLength(1);
+
+    const baselineRxCount = getPrescriptions().length;
+    addPrescription({
+      title: 'Custom Added Rx',
+      doctorName: 'Dr. Ananya Reddy',
+      scheduleNote: 'Morning',
+    });
+    expect(getPrescriptions()).toHaveLength(baselineRxCount + 1);
+
+    const profileNav = {
+      navigate: jest.fn(),
+      getParent: jest.fn(() => ({ reset: jest.fn() })),
+    } as unknown as React.ComponentProps<typeof ProfileScreen>['navigation'];
+
+    let profileTree!: ReactTestRenderer.ReactTestRenderer;
+    await ReactTestRenderer.act(async () => {
+      profileTree = ReactTestRenderer.create(
+        <ProfileScreen
+          navigation={profileNav}
+          route={{ key: 'Profile', name: 'Profile' }}
+        />,
+      );
+    });
+
+    await ReactTestRenderer.act(async () => {
+      profileTree.root
+        .findByProps({ testID: 'sim-clear-bookings-btn' })
+        .props.onPress();
+    });
+    expect(getBookings()).toHaveLength(0);
+
+    await ReactTestRenderer.act(async () => {
+      profileTree.root
+        .findByProps({ testID: 'sim-reset-rx-btn' })
+        .props.onPress();
+    });
+    expect(getPrescriptions()).toHaveLength(baselineRxCount);
+
+    await ReactTestRenderer.act(async () => {
+      bookingsTree.unmount();
       profileTree.unmount();
     });
   });

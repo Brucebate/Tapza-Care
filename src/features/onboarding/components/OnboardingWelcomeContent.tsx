@@ -2,10 +2,9 @@ import { BellRing, Clock, HeartPulse } from 'lucide-react-native';
 import type { ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Image, Text, View } from 'react-native';
-import LinearGradient from 'react-native-linear-gradient';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { normalize } from '../../../shared/utils/responsive';
-import { Colors, Gradients, Motion } from '../../../theme';
+import { Colors, Motion } from '../../../theme';
 import { styles } from './OnboardingWelcomeContent.styles';
 
 interface FeatureItem {
@@ -50,8 +49,6 @@ const FEATURES: readonly FeatureItem[] = [
   },
 ];
 
-const HERO_AURA_START = { x: 0, y: 0 };
-const HERO_AURA_END = { x: 1, y: 1 };
 const TAPZA_LOGO = require('../../../assets/icons/tapza.png');
 
 /**
@@ -65,21 +62,12 @@ export function OnboardingWelcomeContent() {
   return (
     <View>
       <View style={styles.heroSection}>
-        {/* <LinearGradient
-          colors={Gradients.heroAura}
-          start={HERO_AURA_START}
-          end={HERO_AURA_END}
-          style={styles.heroHalo}
-        > */}
-        <View style={styles.heroLogoCard}>
-          <Image
-            source={TAPZA_LOGO}
-            style={styles.heroLogo}
-            resizeMode="contain"
-            accessibilityLabel={t('common.brandName', { lng: 'en' })}
-          />
-        </View>
-        {/* </LinearGradient> */}
+        <Image
+          source={TAPZA_LOGO}
+          style={styles.heroLogo}
+          resizeMode="contain"
+          accessibilityLabel={t('common.brandName', { lng: 'en' })}
+        />
 
         <View style={styles.badge}>
           <HeartPulse size={normalize(16)} color={Colors.primary} />

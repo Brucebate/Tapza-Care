@@ -185,6 +185,12 @@ export function removeBooking(id: string): CareBooking[] {
   return next;
 }
 
+export function clearAllBookings(): CareBooking[] {
+  storage.remove(Keys.bookings);
+  notifyBookingsListeners([]);
+  return [];
+}
+
 export function isSlotBooked(
   title: string,
   dateISO: string,
@@ -560,6 +566,13 @@ export function removePrescription(id: string): SavedPrescription[] {
   writeJson(Keys.prescriptions, next);
   notifyPrescriptionsListeners(next);
   return next;
+}
+
+export function resetPrescriptionsToDefault(): SavedPrescription[] {
+  storage.set(Keys.prescriptionsSeeded, true);
+  writeJson(Keys.prescriptions, DEFAULT_PRESCRIPTIONS);
+  notifyPrescriptionsListeners(DEFAULT_PRESCRIPTIONS);
+  return DEFAULT_PRESCRIPTIONS;
 }
 
 export function togglePrescriptionDose(

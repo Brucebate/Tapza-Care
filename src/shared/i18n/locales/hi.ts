@@ -233,6 +233,7 @@ export const hi: TranslationSchema = {
       'होम स्क्रीन से बुक करें दबाएं और कुछ ही सेकंड में विज़िट शेड्यूल करें।',
     bookVisitCta: 'विज़िट बुक करें',
     cancelCta: 'रद्द करें',
+    deleteFailedCta: 'हटाएं',
     forPatient: '{{name}} के लिए',
     promoTag: 'TAPZA20 बचत',
     loadingLabel: 'बुकिंग ताज़ा की जा रही हैं...',
@@ -320,6 +321,10 @@ export const hi: TranslationSchema = {
     simFestivalLabel: 'फेस्टिवल थीम (/config)',
     simClearCacheCta: 'कैश्ड कॉन्फ़िग साफ़ करें',
     simCacheCleared: 'कैश साफ़ हो गया · स्केलेटन देखने के लिए होम खोलें',
+    simClearBookingsCta: 'बुकिंग हटाएं',
+    simBookingsCleared: 'सभी बुकिंग और आरक्षित स्लॉट हटा दिए गए',
+    simResetRxCta: 'नुस्खे रीसेट करें',
+    simPrescriptionsReset: 'जोड़े गए नुस्खे हटाए गए और डिफ़ॉल्ट रीसेट हुए',
     simResetCta: 'स्विच रीसेट करें',
   },
 };

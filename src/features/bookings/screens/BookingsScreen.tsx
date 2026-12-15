@@ -94,6 +94,14 @@ export function BookingsScreen({ navigation }: Props) {
     setRefundSnackbarAmount(booking.finalFee);
   };
 
+  const handleDeleteFailedBooking = (booking: CareBooking) => {
+    const serverSlotId =
+      booking.slotId ??
+      `${booking.doctorId ?? 'service'}_${booking.dateISO ?? ''}_${booking.slot}`;
+    releaseServerSlot(booking.doctorId ?? 'service', serverSlotId);
+    removeBooking(booking.id);
+  };
+
   const renderStatusPill = (booking: CareBooking) => {
     if (booking.status === 'pending_sync') {
       return (
@@ -277,38 +285,53 @@ export function BookingsScreen({ navigation }: Props) {
 
                   <View style={styles.cardActionsRow}>
                     {booking.status === 'sync_failed' ? (
+                      <>
+                        <Pressable
+                          accessibilityRole="button"
+                          onPress={() => handleRetrySync(booking.id)}
+                          style={({ pressed }) => [
+                            styles.retryButton,
+                            { backgroundColor: themeColors.primary },
+                            pressed && styles.pressed,
+                          ]}
+                        >
+                          <RefreshCw
+                            size={normalize(14)}
+                            color={Colors.onPrimary}
+                          />
+                          <Text style={styles.retryButtonText}>
+                            {t('bookings.retrySyncCta')}
+                          </Text>
+                        </Pressable>
+                        <Pressable
+                          testID={`delete-failed-booking-${booking.id}`}
+                          accessibilityRole="button"
+                          onPress={() => handleDeleteFailedBooking(booking)}
+                          style={({ pressed }) => [
+                            styles.cancelButton,
+                            pressed && styles.pressed,
+                          ]}
+                        >
+                          <Text style={styles.cancelButtonText}>
+                            {t('bookings.deleteFailedCta')}
+                          </Text>
+                        </Pressable>
+                      </>
+                    ) : (
                       <Pressable
+                        testID={`cancel-booking-${booking.id}`}
                         accessibilityRole="button"
-                        onPress={() => handleRetrySync(booking.id)}
+                        onPress={() => setPendingCancelBooking(booking)}
                         style={({ pressed }) => [
-                          styles.retryButton,
-                          { backgroundColor: themeColors.primary },
+                          styles.cancelButton,
                           pressed && styles.pressed,
                         ]}
                       >
-                        <RefreshCw
-                          size={normalize(14)}
-                          color={Colors.onPrimary}
-                        />
-                        <Text style={styles.retryButtonText}>
-                          {t('bookings.retrySyncCta')}
+                        <Text style={styles.cancelButtonText}>
+                          {t('bookings.cancelCta')}
                         </Text>
                       </Pressable>
-                    ) : null}
-
-                    <Pressable
-                      testID={`cancel-booking-${booking.id}`}
-                      accessibilityRole="button"
-                      onPress={() => setPendingCancelBooking(booking)}
-                      style={({ pressed }) => [
-                        styles.cancelButton,
-                        pressed && styles.pressed,
-                      ]}
-                    >
-                      <Text style={styles.cancelButtonText}>
-                        {t('bookings.cancelCta')}
-                      </Text>
-                    </Pressable>
+                    )}
                   </View>
                 </View>
               );

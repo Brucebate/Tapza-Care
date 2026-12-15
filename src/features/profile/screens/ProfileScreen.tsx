@@ -17,6 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DiyaSvgIcon } from '../../../assets/svg';
 import { AnimatedToggleSwitch } from '../../../shared/components/AnimatedToggleSwitch';
 import { changeAppLanguage } from '../../../shared/i18n';
+import { clearServerReservedSlots } from '../../../shared/services/mockBackend';
 import {
   getMockNetworkConfig,
   type MockNetworkConfig,
@@ -28,6 +29,10 @@ import {
   setLatencyMode,
   subscribeMockNetworkConfig,
 } from '../../../shared/services/mockNetworkConfig';
+import {
+  clearAllBookings,
+  resetPrescriptionsToDefault,
+} from '../../../shared/storage/careData';
 import { getPatientName, resetOnboarding } from '../../../shared/storage/mmkv';
 import type {
   AppLanguage,
@@ -54,7 +59,7 @@ export function ProfileScreen({ navigation }: Props) {
   const [simConfig, setSimConfig] = useState<MockNetworkConfig>(() =>
     getMockNetworkConfig(),
   );
-  const [cacheNotice, setCacheNotice] = useState(false);
+  const [simNotice, setSimNotice] = useState<string | null>(null);
 
   useEffect(() => {
     return subscribeMockNetworkConfig(next => {
@@ -77,12 +82,23 @@ export function ProfileScreen({ navigation }: Props) {
 
   const handleClearCache = () => {
     clearCachedHomeConfig();
-    setCacheNotice(true);
+    setSimNotice(t('resilience.simCacheCleared'));
   };
 
   const handleResetSwitches = () => {
-    setCacheNotice(false);
+    setSimNotice(null);
     setSimConfig(resetMockNetworkConfig());
+  };
+
+  const handleClearBookings = () => {
+    clearAllBookings();
+    clearServerReservedSlots();
+    setSimNotice(t('resilience.simBookingsCleared'));
+  };
+
+  const handleResetPrescriptions = () => {
+    resetPrescriptionsToDefault();
+    setSimNotice(t('resilience.simPrescriptionsReset'));
   };
 
   return (
@@ -362,9 +378,9 @@ export function ProfileScreen({ navigation }: Props) {
           />
         </View>
 
-        {cacheNotice ? (
-          <Text style={styles.noticeText}>
-            {t('resilience.simCacheCleared')}
+        {simNotice ? (
+          <Text testID="sim-status-notice" style={styles.noticeText}>
+            {simNotice}
           </Text>
         ) : null}
 
@@ -408,6 +424,50 @@ export function ProfileScreen({ navigation }: Props) {
               style={[styles.actionButtonText, { color: themeColors.primary }]}
             >
               {t('resilience.simResetCta')}
+            </Text>
+          </Pressable>
+        </View>
+
+        <View style={styles.actionsRow}>
+          <Pressable
+            testID="sim-clear-bookings-btn"
+            accessibilityRole="button"
+            onPress={handleClearBookings}
+            style={({ pressed }) => [
+              styles.actionButton,
+              {
+                backgroundColor: themeColors.surfaceMint,
+                borderColor: themeColors.border,
+              },
+              pressed && styles.pressedControl,
+            ]}
+          >
+            <Trash2 size={normalize(16)} color={themeColors.primary} />
+            <Text
+              style={[styles.actionButtonText, { color: themeColors.primary }]}
+            >
+              {t('resilience.simClearBookingsCta')}
+            </Text>
+          </Pressable>
+
+          <Pressable
+            testID="sim-reset-rx-btn"
+            accessibilityRole="button"
+            onPress={handleResetPrescriptions}
+            style={({ pressed }) => [
+              styles.actionButton,
+              {
+                backgroundColor: themeColors.surfaceMint,
+                borderColor: themeColors.border,
+              },
+              pressed && styles.pressedControl,
+            ]}
+          >
+            <RotateCcw size={normalize(16)} color={themeColors.primary} />
+            <Text
+              style={[styles.actionButtonText, { color: themeColors.primary }]}
+            >
+              {t('resilience.simResetRxCta')}
             </Text>
           </Pressable>
         </View>

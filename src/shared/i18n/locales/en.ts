@@ -232,6 +232,7 @@ export const en = {
       'Tap Book on Home or choose a service to schedule a visit in seconds.',
     bookVisitCta: 'Book a visit',
     cancelCta: 'Cancel',
+    deleteFailedCta: 'Delete',
     forPatient: 'For {{name}}',
     promoTag: 'TAPZA20 saved',
     loadingLabel: 'Refreshing appointments...',
@@ -320,6 +321,10 @@ export const en = {
     simFestivalLabel: 'Festival theme (/config)',
     simClearCacheCta: 'Clear cached config',
     simCacheCleared: 'Cached config cleared · Open Home to see cold-start skeleton',
+    simClearBookingsCta: 'Delete bookings',
+    simBookingsCleared: 'All bookings & reserved slots cleared',
+    simResetRxCta: 'Reset prescriptions',
+    simPrescriptionsReset: 'Added prescriptions cleared & defaults restored',
     simResetCta: 'Reset switches',
   },
 } as const;
@@ -547,6 +552,7 @@ export type TranslationSchema = {
     emptyDescription: string;
     bookVisitCta: string;
     cancelCta: string;
+    deleteFailedCta: string;
     forPatient: string;
     promoTag: string;
     loadingLabel: string;
@@ -629,6 +635,10 @@ export type TranslationSchema = {
     simFestivalLabel: string;
     simClearCacheCta: string;
     simCacheCleared: string;
+    simClearBookingsCta: string;
+    simBookingsCleared: string;
+    simResetRxCta: string;
+    simPrescriptionsReset: string;
     simResetCta: string;
   };
 };

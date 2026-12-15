@@ -6,9 +6,7 @@ import {
 } from '../../../shared/utils/responsive';
 import { Colors, Radii, Shadows, Spacing, Typography } from '../../../theme';
 
-const heroHaloSize = normalize(92);
-const heroLogoSize = normalize(55);
-const heroLogoCardSize = normalize(68);
+const heroLogoSize = normalize(72);
 const featureIconSize = Math.max(44, normalize(44));
 
 export const styles = StyleSheet.create({
@@ -16,29 +14,10 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: normalizeVertical(Spacing.md),
   },
-  heroHalo: {
-    width: heroHaloSize,
-    height: heroHaloSize,
-    borderRadius: Radii.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: Colors.border,
-    marginBottom: normalizeVertical(Spacing.sm),
-  },
-  heroLogoCard: {
-    width: heroLogoCardSize,
-    height: heroLogoCardSize,
-    borderRadius: normalize(Radii.lg),
-    backgroundColor: Colors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: normalizeVertical(Spacing.sm),
-    // ...Shadows.card,
-  },
   heroLogo: {
     width: heroLogoSize,
     height: heroLogoSize,
+    marginBottom: normalizeVertical(Spacing.sm),
   },
   badge: {
     flexDirection: 'row',
