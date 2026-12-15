@@ -52,6 +52,25 @@ export const styles = StyleSheet.create({
     bottom: normalizeVertical(24),
     left: -normalize(36),
   },
+  toranOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+  },
+  rangoliBackdrop: {
+    position: 'absolute',
+    right: -normalize(30),
+    bottom: normalizeVertical(6),
+    opacity: 0.22,
+  },
+  lanternHang: {
+    position: 'absolute',
+    right: normalize(Spacing.lg),
+    bottom: normalizeVertical(Spacing.xxxl),
+    opacity: 0.92,
+    zIndex: 2,
+  },
   content: {
     paddingHorizontal: normalize(Spacing.pageMargin),
     paddingBottom: normalizeVertical(Spacing.xxxl),

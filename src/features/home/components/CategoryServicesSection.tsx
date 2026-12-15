@@ -4,6 +4,7 @@ import {
   type BookingCategory,
   calculateDiscountedFee,
 } from '../../../shared/storage/careData';
+import { useAppTheme } from '../../../theme';
 import { styles } from './CategoryServicesSection.styles';
 import type { HealthcareCategoryId } from './HomeCategoriesStrip';
 
@@ -92,10 +93,19 @@ export function CategoryServicesSection({
   onOpenPrescriptions,
 }: CategoryServicesSectionProps) {
   const { t } = useTranslation();
+  const { themeColors } = useAppTheme();
 
   if (selectedCategory === 'consult') {
     return (
-      <View style={styles.section}>
+      <View
+        style={[
+          styles.section,
+          {
+            backgroundColor: themeColors.background,
+            borderBottomColor: themeColors.border,
+          },
+        ]}
+      >
         <View style={styles.header}>
           <Text style={styles.title}>
             {t('home.categorySpotlight.consultTitle')}
@@ -110,7 +120,15 @@ export function CategoryServicesSection({
 
   if (selectedCategory === 'pharmacy') {
     return (
-      <View style={styles.section}>
+      <View
+        style={[
+          styles.section,
+          {
+            backgroundColor: themeColors.background,
+            borderBottomColor: themeColors.border,
+          },
+        ]}
+      >
         <View style={styles.header}>
           <Text style={styles.title}>
             {t('home.categorySpotlight.pharmacyTitle')}
@@ -120,7 +138,9 @@ export function CategoryServicesSection({
           </Text>
         </View>
 
-        <View style={styles.serviceCard}>
+        <View
+          style={[styles.serviceCard, { borderColor: themeColors.border }]}
+        >
           <View style={styles.serviceInfo}>
             <Text style={styles.serviceTitle}>
               {t('home.categorySpotlight.pharmacyCardTitle')}
@@ -134,6 +154,7 @@ export function CategoryServicesSection({
             onPress={onOpenPrescriptions}
             style={({ pressed }) => [
               styles.bookButton,
+              { backgroundColor: themeColors.primary },
               pressed && styles.pressed,
             ]}
           >
@@ -157,7 +178,15 @@ export function CategoryServicesSection({
       : t('home.categorySpotlight.vaccineSubtitle');
 
   return (
-    <View style={styles.section}>
+    <View
+      style={[
+        styles.section,
+        {
+          backgroundColor: themeColors.background,
+          borderBottomColor: themeColors.border,
+        },
+      ]}
+    >
       <View style={styles.header}>
         <Text style={styles.title}>{headerTitle}</Text>
         <Text style={styles.subtitle}>{headerSubtitle}</Text>
@@ -173,7 +202,10 @@ export function CategoryServicesSection({
           const hasDiscount = finalFee < item.fee;
 
           return (
-            <View key={item.id} style={styles.serviceCard}>
+            <View
+              key={item.id}
+              style={[styles.serviceCard, { borderColor: themeColors.border }]}
+            >
               <View style={styles.serviceInfo}>
                 <Text style={styles.serviceTitle}>{t(item.titleKey)}</Text>
                 <Text style={styles.serviceSubtitle}>
@@ -199,6 +231,7 @@ export function CategoryServicesSection({
                 }
                 style={({ pressed }) => [
                   styles.bookButton,
+                  { backgroundColor: themeColors.primary },
                   pressed && styles.pressed,
                 ]}
               >

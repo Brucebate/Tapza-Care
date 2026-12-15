@@ -10,7 +10,7 @@ import Animated, {
   useSharedValue,
 } from 'react-native-reanimated';
 import { normalize } from '../../../shared/utils/responsive';
-import { Colors } from '../../../theme';
+import { Colors, useAppTheme } from '../../../theme';
 import { styles } from './StickySearchHeader.styles';
 
 interface StickySearchHeaderProps {
@@ -35,6 +35,7 @@ export function StickySearchHeader({
   scrollY,
 }: StickySearchHeaderProps) {
   const { t } = useTranslation();
+  const { themeColors } = useAppTheme();
   const collapseDistanceValue = useSharedValue(collapseDistance);
 
   useEffect(() => {
@@ -75,7 +76,11 @@ export function StickySearchHeader({
         pointerEvents="none"
         style={[
           styles.stickyBackdrop,
-          { height: backdropHeight },
+          {
+            height: backdropHeight,
+            backgroundColor: themeColors.primaryDark,
+            borderBottomColor: themeColors.primary,
+          },
           backdropAnimatedStyle,
         ]}
       />
@@ -88,7 +93,7 @@ export function StickySearchHeader({
           searchBarAnimatedStyle,
         ]}
       >
-        <View style={styles.searchBar}>
+        <View style={[styles.searchBar, { borderColor: themeColors.border }]}>
           <Search size={normalize(20)} color={Colors.textMuted} />
           <TextInput
             testID="home-search-input"

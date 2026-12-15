@@ -1,8 +1,12 @@
 import { ArrowRight } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { Pressable, Text, View } from 'react-native';
+import {
+  FestiveLanternSvg,
+  RangoliMandalaSvg,
+} from '../../../assets/svg';
 import { normalize } from '../../../shared/utils/responsive';
-import { Colors } from '../../../theme';
+import { useAppTheme } from '../../../theme';
 import { styles } from './SeniorCarePromo.styles';
 
 interface SeniorCarePromoProps {
@@ -10,18 +14,42 @@ interface SeniorCarePromoProps {
 }
 
 /**
- * Senior Care Promo dark-teal card highlighting monthly parent care plans.
+ * Senior Care Promo card highlighting monthly parent care plans, themed for
+ * Normal Day teal or Diwali Festival deep bronze with subtle lantern/rangoli motifs.
  */
 export function SeniorCarePromo({ onPressExplore }: SeniorCarePromoProps) {
   const { t } = useTranslation();
+  const { isFestival, themeColors } = useAppTheme();
 
   return (
-    <View style={styles.section}>
-      <View style={styles.banner}>
+    <View
+      style={[styles.section, { backgroundColor: themeColors.background }]}
+    >
+      <View
+        style={[
+          styles.banner,
+          { backgroundColor: themeColors.primaryDark },
+        ]}
+      >
+        {isFestival ? (
+          <>
+            <View pointerEvents="none" style={styles.festiveRangoli}>
+              <RangoliMandalaSvg size={normalize(120)} />
+            </View>
+            <View pointerEvents="box-none" style={styles.festiveLantern}>
+              <FestiveLanternSvg size={normalize(28)} movable />
+            </View>
+          </>
+        ) : null}
+
         <View style={styles.copyColumn}>
-          <Text style={styles.eyebrow}>{t('home.promoEyebrow')}</Text>
+          <Text style={[styles.eyebrow, { color: themeColors.secondary }]}>
+            {t('home.promoEyebrow')}
+          </Text>
           <Text style={styles.title}>{t('home.promoTitle')}</Text>
-          <Text style={styles.description}>{t('home.promoDescription')}</Text>
+          <Text style={[styles.description, { color: themeColors.secondary }]}>
+            {t('home.promoDescription')}
+          </Text>
         </View>
 
         <Pressable
@@ -33,8 +61,10 @@ export function SeniorCarePromo({ onPressExplore }: SeniorCarePromoProps) {
             pressed && styles.pressed,
           ]}
         >
-          <Text style={styles.ctaText}>{t('home.promoCta')}</Text>
-          <ArrowRight size={normalize(16)} color={Colors.primaryDark} />
+          <Text style={[styles.ctaText, { color: themeColors.primaryDark }]}>
+            {t('home.promoCta')}
+          </Text>
+          <ArrowRight size={normalize(16)} color={themeColors.primaryDark} />
         </Pressable>
       </View>
     </View>

@@ -16,6 +16,7 @@ import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'r
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { DiyaSvgIcon } from '../../../assets/svg';
 import { PrimaryButton } from '../../../shared/components/PrimaryButton';
 import {
   addPrescription,
@@ -32,7 +33,7 @@ import type {
   RootStackParamList,
 } from '../../../shared/types/navigation';
 import { normalize, normalizeVertical } from '../../../shared/utils/responsive';
-import { Colors, Spacing } from '../../../theme';
+import { Colors, Spacing, useAppTheme } from '../../../theme';
 import {
   sheetBackgroundStyle,
   sheetHandleIndicatorStyle,
@@ -61,6 +62,7 @@ function renderBackdrop(props: BottomSheetBackdropProps) {
  */
 export function PrescriptionsScreen({ navigation }: Props) {
   const { t } = useTranslation();
+  const { isFestival, themeColors } = useAppTheme();
   const safeAreaInsets = useSafeAreaInsets();
   const contextNavigation = useContext(NavigationContext);
   const sheetRef = useRef<BottomSheetModal>(null);
@@ -178,7 +180,10 @@ export function PrescriptionsScreen({ navigation }: Props) {
   };
 
   return (
-    <View style={styles.container}>
+    <View
+      testID="prescriptions-screen"
+      style={[styles.container, { backgroundColor: themeColors.background }]}
+    >
       <ScrollView
         contentContainerStyle={{
           paddingTop: safeAreaInsets.top + normalizeVertical(Spacing.lg),
@@ -187,16 +192,45 @@ export function PrescriptionsScreen({ navigation }: Props) {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.header}>
-          <View style={styles.badge}>
-            <ClipboardPlus size={normalize(16)} color={Colors.primary} />
-            <Text style={styles.badgeText}>{t('prescriptions.badge')}</Text>
+          <View
+            style={[
+              styles.badge,
+              {
+                backgroundColor: themeColors.surfaceMint,
+                borderColor: themeColors.border,
+              },
+            ]}
+          >
+            {isFestival ? (
+              <DiyaSvgIcon
+                size={normalize(16)}
+                testID="prescriptions-diya-icon"
+              />
+            ) : (
+              <ClipboardPlus
+                size={normalize(16)}
+                color={themeColors.primary}
+              />
+            )}
+            <Text style={[styles.badgeText, { color: themeColors.primary }]}>
+              {t('prescriptions.badge')}
+            </Text>
           </View>
           <Text style={styles.title}>{t('prescriptions.title')}</Text>
           <Text style={styles.subtitle}>{t('prescriptions.subtitle')}</Text>
         </View>
 
         {totalAdherence.total > 0 ? (
-          <View testID="rx-summary-banner" style={styles.summaryCard}>
+          <View
+            testID="rx-summary-banner"
+            style={[
+              styles.summaryCard,
+              {
+                backgroundColor: themeColors.surfaceMint,
+                borderColor: themeColors.border,
+              },
+            ]}
+          >
             <View style={styles.summaryRow}>
               <Text style={styles.summaryTitle}>
                 {t('prescriptions.adherenceTitle')}
@@ -212,6 +246,7 @@ export function PrescriptionsScreen({ navigation }: Props) {
               <View
                 style={[
                   styles.progressFill,
+                  { backgroundColor: themeColors.primary },
                   allComplete && styles.progressFillComplete,
                   { width: `${adherencePercent}%` },
                 ]}
@@ -229,9 +264,19 @@ export function PrescriptionsScreen({ navigation }: Props) {
         </View>
 
         {prescriptions.length === 0 ? (
-          <View style={styles.emptyCard}>
-            <View style={styles.iconCircle}>
-              <ClipboardPlus size={normalize(24)} color={Colors.success} />
+          <View
+            style={[styles.emptyCard, { borderColor: themeColors.border }]}
+          >
+            <View
+              style={[
+                styles.iconCircle,
+                { backgroundColor: themeColors.surfaceMint },
+              ]}
+            >
+              <ClipboardPlus
+                size={normalize(24)}
+                color={isFestival ? themeColors.primary : Colors.success}
+              />
             </View>
             <Text style={styles.emptyTitle}>
               {t('prescriptions.emptyTitle')}
@@ -267,6 +312,7 @@ export function PrescriptionsScreen({ navigation }: Props) {
                   onPress={() => handleOpenPrescription(item.id)}
                   style={({ pressed }) => [
                     styles.rxCard,
+                    { borderColor: themeColors.border },
                     pressed && styles.pressed,
                   ]}
                 >
@@ -296,8 +342,22 @@ export function PrescriptionsScreen({ navigation }: Props) {
 
                   <View style={styles.slotTagsRow}>
                     {activeSlots.map(slot => (
-                      <View key={slot} style={styles.slotTag}>
-                        <Text style={styles.slotTagText}>
+                      <View
+                        key={slot}
+                        style={[
+                          styles.slotTag,
+                          {
+                            backgroundColor: themeColors.surfaceMint,
+                            borderColor: themeColors.border,
+                          },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.slotTagText,
+                            { color: themeColors.primaryDark },
+                          ]}
+                        >
                           {t(`home.sheets.slotsShort.${slot}`)}
                         </Text>
                       </View>
@@ -336,12 +396,17 @@ export function PrescriptionsScreen({ navigation }: Props) {
                     </View>
 
                     <View style={styles.openLinkRow}>
-                      <Text style={styles.openLinkText}>
+                      <Text
+                        style={[
+                          styles.openLinkText,
+                          { color: themeColors.primary },
+                        ]}
+                      >
                         {t('prescriptions.openScheduleCta')}
                       </Text>
                       <ChevronRight
                         size={normalize(16)}
-                        color={Colors.primary}
+                        color={themeColors.primary}
                       />
                     </View>
                   </View>
@@ -424,7 +489,16 @@ export function PrescriptionsScreen({ navigation }: Props) {
                   key={slotKey}
                   accessibilityRole="button"
                   onPress={() => handleToggleSlot(slotKey)}
-                  style={[sheetStyles.pill, isActive && sheetStyles.pillActive]}
+                  style={[
+                    sheetStyles.pill,
+                    isActive && [
+                      sheetStyles.pillActive,
+                      {
+                        backgroundColor: themeColors.primary,
+                        borderColor: themeColors.primary,
+                      },
+                    ],
+                  ]}
                 >
                   <Text
                     style={[

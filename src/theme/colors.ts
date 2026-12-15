@@ -29,8 +29,14 @@ export const Palette = {
   amberAccent: '#F2B45B',
   amberSoft: '#FFF4E0',
   festivalPrimary: '#B85C00',
+  festivalDark: '#7A2E00',
+  festivalWarmMid: '#C2590A',
+  festivalDeepGlow: '#541D00',
+  festivalCreamStart: '#FFF1D6',
+  festivalCreamMid: '#FFF8EC',
   festivalSurface: '#FFF9EE',
   festivalBorder: '#F5DEC0',
+  festivalOfferSurface: '#FFF5E6',
 
   // Semantic Status
   success: '#23845B',
@@ -145,16 +151,32 @@ export type AppThemeMode = 'normal' | 'festival';
 
 export const Gradients: {
   primaryAction: string[];
+  festivalPrimaryAction: string[];
   disabledAction: string[];
   heroAura: string[];
   heroHeader: string[];
   wellnessSection: string[];
+  festivalHeroHeader: string[];
+  festivalWellnessSection: string[];
+  festivalBanner: string[];
 } = {
   primaryAction: [Palette.tealPrimary, Palette.tealDark],
+  festivalPrimaryAction: [Palette.festivalPrimary, Palette.festivalDark],
   disabledAction: [Palette.borderStrong, Palette.borderStrong],
   heroAura: [Palette.mintSurface, Palette.aquaSurface, Palette.canvas],
   heroHeader: [Palette.tealDark, Palette.tealPrimary, Palette.heroDeep],
   wellnessSection: [Palette.aquaSurface, Palette.mintSurface, Palette.canvas],
+  festivalHeroHeader: [
+    Palette.festivalDark,
+    Palette.festivalWarmMid,
+    Palette.festivalDeepGlow,
+  ],
+  festivalWellnessSection: [
+    Palette.festivalCreamStart,
+    Palette.festivalCreamMid,
+    Palette.festivalSurface,
+  ],
+  festivalBanner: [Palette.festivalCreamStart, Palette.amberSoft],
 };
 
 /**
@@ -212,6 +234,24 @@ export const IconPalette = {
   hdfcBlue: '#004C8F',
   iciciOrange: '#F37021',
   iciciMaroon: '#9B1C1F',
+
+  // Diwali Festival SVG Tokens
+  diyaClay: '#B84A27',
+  diyaClayDark: '#7C2D12',
+  diyaGoldRim: '#F2B45B',
+  flameOuter: '#F59E0B',
+  flameMid: '#FFD166',
+  flameCore: '#FFFBEB',
+  flameGlow: 'rgba(255, 209, 102, 0.34)',
+  toranLeaf: '#2E7D32',
+  toranLeafDark: '#1B5E20',
+  marigoldBright: '#FBBF24',
+  marigoldDeep: '#EA580C',
+  rangoliMagenta: '#C2185B',
+  rangoliGold: '#F59E0B',
+  rangoliTeal: '#087F8C',
+  lanternCrimson: '#B91C1C',
+  lanternGold: '#FCD34D',
 } as const;
 
 export function getThemeColors(mode: AppThemeMode = 'normal'): ThemeColors {
@@ -219,10 +259,17 @@ export function getThemeColors(mode: AppThemeMode = 'normal'): ThemeColors {
     return {
       ...Colors,
       primary: Palette.festivalPrimary,
-      primaryDark: Palette.festivalPrimary,
+      primaryDark: Palette.festivalDark,
       onPrimary: Palette.white,
-      surfaceMint: Palette.festivalSurface,
+      secondary: Palette.amberSoft,
+      background: Palette.festivalSurface,
+      surfaceMint: Palette.amberSoft,
+      surfaceAqua: Palette.festivalCreamStart,
+      surfaceOffer: Palette.festivalOfferSurface,
+      surfaceSubtle: Palette.festivalCreamMid,
+      accent: Palette.amberAccent,
       border: Palette.festivalBorder,
+      borderStrong: Palette.amberAccent,
     };
   }
   return Colors;

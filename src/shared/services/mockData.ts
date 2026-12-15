@@ -259,17 +259,32 @@ export const FESTIVAL_LAYOUT_CONFIG: LayoutConfig = {
     },
   },
   sections: [
-    NORMAL_LAYOUT_CONFIG.sections[0],
+    {
+      ...NORMAL_LAYOUT_CONFIG.sections[0],
+      background: {
+        kind: 'gradient',
+        value: `${Palette.festivalCreamStart},${Palette.festivalCreamMid},${Palette.festivalSurface}`,
+      },
+    },
     {
       id: 'sec_festival_greeting',
       type: 'festival_banner',
       background: {
         kind: 'gradient',
-        value: `${Palette.festivalSurface},${Palette.amberSoft}`,
+        value: `${Palette.festivalCreamStart},${Palette.amberSoft}`,
       },
       title: 'Diwali Care Fest',
       items: [],
     },
-    ...NORMAL_LAYOUT_CONFIG.sections.slice(1),
+    ...NORMAL_LAYOUT_CONFIG.sections.slice(1).map(section => ({
+      ...section,
+      background: {
+        kind: 'color' as const,
+        value:
+          section.type === 'categories' || section.type === 'doctors_carousel'
+            ? Palette.white
+            : Palette.festivalSurface,
+      },
+    })),
   ],
 };

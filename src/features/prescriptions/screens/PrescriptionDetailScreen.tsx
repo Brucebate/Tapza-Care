@@ -12,6 +12,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StatusBar, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { FestiveSparkleSvg } from '../../../assets/svg';
 import {
   getPrescriptionAdherence,
   getPrescriptionById,
@@ -24,7 +25,7 @@ import {
 } from '../../../shared/storage/careData';
 import type { RootStackParamList } from '../../../shared/types/navigation';
 import { normalize, normalizeVertical } from '../../../shared/utils/responsive';
-import { Colors, IconPalette, Spacing } from '../../../theme';
+import { Colors, IconPalette, Spacing, useAppTheme } from '../../../theme';
 import { styles } from './PrescriptionDetailScreen.styles';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'PrescriptionDetail'>;
@@ -83,6 +84,7 @@ interface ScheduledDoseRow {
 export function PrescriptionDetailScreen({ navigation, route }: Props) {
   const { prescriptionId } = route.params;
   const { t } = useTranslation();
+  const { isFestival, themeColors } = useAppTheme();
   const safeAreaInsets = useSafeAreaInsets();
 
   const [prescription, setPrescription] = useState<
@@ -102,12 +104,17 @@ export function PrescriptionDetailScreen({ navigation, route }: Props) {
 
   if (!prescription) {
     return (
-      <View style={styles.container}>
+      <View
+        style={[styles.container, { backgroundColor: themeColors.background }]}
+      >
         <StatusBar barStyle="dark-content" />
         <View
           style={[
             styles.topBar,
-            { paddingTop: safeAreaInsets.top + normalizeVertical(Spacing.md) },
+            {
+              paddingTop: safeAreaInsets.top + normalizeVertical(Spacing.md),
+              borderBottomColor: themeColors.border,
+            },
           ]}
         >
           <View style={styles.headerRow}>
@@ -145,13 +152,18 @@ export function PrescriptionDetailScreen({ navigation, route }: Props) {
     .join(' · ');
 
   return (
-    <View style={styles.container}>
+    <View
+      style={[styles.container, { backgroundColor: themeColors.background }]}
+    >
       <StatusBar barStyle="dark-content" />
 
       <View
         style={[
           styles.topBar,
-          { paddingTop: safeAreaInsets.top + normalizeVertical(Spacing.md) },
+          {
+            paddingTop: safeAreaInsets.top + normalizeVertical(Spacing.md),
+            borderBottomColor: themeColors.border,
+          },
         ]}
       >
         <View style={styles.headerRow}>
@@ -176,9 +188,18 @@ export function PrescriptionDetailScreen({ navigation, route }: Props) {
               {doctorMeta}
             </Text>
           </View>
+          {isFestival ? <FestiveSparkleSvg size={normalize(20)} /> : null}
         </View>
 
-        <View style={styles.adherenceBanner}>
+        <View
+          style={[
+            styles.adherenceBanner,
+            {
+              backgroundColor: themeColors.surfaceMint,
+              borderColor: themeColors.border,
+            },
+          ]}
+        >
           <View style={styles.adherenceRow}>
             <Text style={styles.adherenceLabel}>
               {t('prescriptions.detailTitle')}
@@ -194,6 +215,7 @@ export function PrescriptionDetailScreen({ navigation, route }: Props) {
             <View
               style={[
                 styles.progressFill,
+                { backgroundColor: themeColors.primary },
                 allTaken && styles.progressFillComplete,
                 { width: `${progressPercent}%` },
               ]}
@@ -259,6 +281,7 @@ export function PrescriptionDetailScreen({ navigation, route }: Props) {
                     onPress={() => handleToggleDose(medicine.id, dose.slot)}
                     style={({ pressed }) => [
                       styles.doseCard,
+                      !dose.takenToday && { borderColor: themeColors.border },
                       dose.takenToday && styles.doseCardTaken,
                       pressed && styles.pressed,
                     ]}
@@ -278,8 +301,18 @@ export function PrescriptionDetailScreen({ navigation, route }: Props) {
                     <View style={styles.doseInfo}>
                       <View style={styles.doseTitleRow}>
                         <Text style={styles.doseName}>{medicine.name}</Text>
-                        <View style={styles.dosagePill}>
-                          <Text style={styles.dosageText}>
+                        <View
+                          style={[
+                            styles.dosagePill,
+                            { backgroundColor: themeColors.surfaceMint },
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.dosageText,
+                              { color: themeColors.primaryDark },
+                            ]}
+                          >
                             {medicine.dosage}
                           </Text>
                         </View>

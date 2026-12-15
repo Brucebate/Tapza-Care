@@ -19,6 +19,7 @@ import {
 } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { DiyaSvgIcon } from '../../../assets/svg';
 import { PrimaryButton } from '../../../shared/components/PrimaryButton';
 import { SkeletonBox } from '../../../shared/components/SkeletonBox';
 import { releaseServerSlot } from '../../../shared/services/mockBackend';
@@ -29,7 +30,7 @@ import {
 } from '../../../shared/storage/careData';
 import type { MainTabParamList } from '../../../shared/types/navigation';
 import { normalize, normalizeVertical } from '../../../shared/utils/responsive';
-import { Colors, Motion, Radii, Spacing } from '../../../theme';
+import { Colors, Motion, Radii, Spacing, useAppTheme } from '../../../theme';
 import { CancelBookingModal } from '../components/CancelBookingModal';
 import { useBookings } from '../hooks/useBookings';
 import { retryBookingSync } from '../services/bookingApi';
@@ -45,6 +46,7 @@ const SNACKBAR_DURATION_MS = 4500;
  */
 export function BookingsScreen({ navigation }: Props) {
   const { t } = useTranslation();
+  const { isFestival, themeColors } = useAppTheme();
   const safeAreaInsets = useSafeAreaInsets();
   const { bookings, refreshBookings } = useBookings();
   const [refreshing, setRefreshing] = useState(false);
@@ -128,9 +130,15 @@ export function BookingsScreen({ navigation }: Props) {
   };
 
   return (
-    <View style={styles.screenWrapper}>
+    <View
+      testID="bookings-screen"
+      style={[
+        styles.screenWrapper,
+        { backgroundColor: themeColors.background },
+      ]}
+    >
       <ScrollView
-        style={styles.container}
+        style={[styles.container, { backgroundColor: themeColors.background }]}
         contentContainerStyle={{
           paddingTop: safeAreaInsets.top + normalizeVertical(Spacing.lg),
           paddingBottom: safeAreaInsets.bottom + normalizeVertical(104),
@@ -139,16 +147,30 @@ export function BookingsScreen({ navigation }: Props) {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={handleRefresh}
-            tintColor={Colors.primary}
-            colors={[Colors.primary]}
+            tintColor={themeColors.primary}
+            colors={[themeColors.primary]}
           />
         }
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.header}>
-          <View style={styles.badge}>
-            <CalendarClock size={normalize(16)} color={Colors.primary} />
-            <Text style={styles.badgeText}>{t('bookings.badge')}</Text>
+          <View
+            style={[
+              styles.badge,
+              {
+                backgroundColor: themeColors.surfaceMint,
+                borderColor: themeColors.border,
+              },
+            ]}
+          >
+            {isFestival ? (
+              <DiyaSvgIcon size={normalize(16)} testID="bookings-diya-icon" />
+            ) : (
+              <CalendarClock size={normalize(16)} color={themeColors.primary} />
+            )}
+            <Text style={[styles.badgeText, { color: themeColors.primary }]}>
+              {t('bookings.badge')}
+            </Text>
           </View>
           <Text style={styles.title}>{t('bookings.title')}</Text>
           <Text style={styles.subtitle}>{t('bookings.subtitle')}</Text>
@@ -157,7 +179,10 @@ export function BookingsScreen({ navigation }: Props) {
         {refreshing ? (
           <View testID="bookings-skeleton" style={styles.listContent}>
             {[1, 2].map(idx => (
-              <View key={idx} style={styles.bookingCard}>
+              <View
+                key={idx}
+                style={[styles.bookingCard, { borderColor: themeColors.border }]}
+              >
                 <View style={styles.bookingHeader}>
                   <View style={styles.bookingTitleGroup}>
                     <SkeletonBox width="68%" height={normalizeVertical(20)} />
@@ -182,9 +207,16 @@ export function BookingsScreen({ navigation }: Props) {
             ))}
           </View>
         ) : bookings.length === 0 ? (
-          <View style={styles.emptyCard}>
-            <View style={styles.iconCircle}>
-              <CalendarClock size={normalize(24)} color={Colors.primary} />
+          <View
+            style={[styles.emptyCard, { borderColor: themeColors.border }]}
+          >
+            <View
+              style={[
+                styles.iconCircle,
+                { backgroundColor: themeColors.surfaceMint },
+              ]}
+            >
+              <CalendarClock size={normalize(24)} color={themeColors.primary} />
             </View>
             <Text style={styles.emptyTitle}>{t('bookings.emptyTitle')}</Text>
             <Text style={styles.emptyDescription}>
@@ -205,7 +237,13 @@ export function BookingsScreen({ navigation }: Props) {
                 : booking.slot;
 
               return (
-                <View key={booking.id} style={styles.bookingCard}>
+                <View
+                  key={booking.id}
+                  style={[
+                    styles.bookingCard,
+                    { borderColor: themeColors.border },
+                  ]}
+                >
                   <View style={styles.bookingHeader}>
                     <View style={styles.bookingTitleGroup}>
                       <Text style={styles.bookingTitle}>{booking.title}</Text>
@@ -244,6 +282,7 @@ export function BookingsScreen({ navigation }: Props) {
                         onPress={() => handleRetrySync(booking.id)}
                         style={({ pressed }) => [
                           styles.retryButton,
+                          { backgroundColor: themeColors.primary },
                           pressed && styles.pressed,
                         ]}
                       >
@@ -284,10 +323,13 @@ export function BookingsScreen({ navigation }: Props) {
           entering={FadeInDown.duration(Motion.duration.toastEnter)}
           style={[
             styles.snackbarContainer,
-            { bottom: safeAreaInsets.bottom + normalizeVertical(96) },
+            {
+              bottom: safeAreaInsets.bottom + normalizeVertical(96),
+              backgroundColor: themeColors.primaryDark,
+            },
           ]}
         >
-          <CheckCircle2 size={normalize(18)} color={Colors.secondary} />
+          <CheckCircle2 size={normalize(18)} color={themeColors.secondary} />
           <Text style={styles.snackbarText}>
             {t('bookings.refundSnackbar', { amount: refundSnackbarAmount })}
           </Text>

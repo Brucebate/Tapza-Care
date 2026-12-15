@@ -10,8 +10,14 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
 } from 'react-native-reanimated';
+import {
+  DiyaSvgIcon,
+  FestiveLanternSvg,
+  RangoliMandalaSvg,
+  ToranGarlandSvg,
+} from '../../../assets/svg';
 import { normalize, normalizeVertical } from '../../../shared/utils/responsive';
-import { Colors, Gradients, Spacing } from '../../../theme';
+import { Colors, Spacing, useAppTheme } from '../../../theme';
 import { styles } from './HomeHeroHeader.styles';
 
 interface HomeHeroHeaderProps {
@@ -64,6 +70,7 @@ export function HomeHeroHeader({
   scrollY,
 }: HomeHeroHeaderProps) {
   const { t } = useTranslation();
+  const { isFestival, themeColors, heroGradient } = useAppTheme();
   const displayName = patientName.trim() || t('home.defaultPatientName');
   const initials = getInitials(displayName);
   const collapseDistanceValue = useSharedValue(collapseDistance);
@@ -138,16 +145,40 @@ export function HomeHeroHeader({
   });
 
   return (
-    <View style={styles.wrapper}>
+    <View
+      style={[
+        styles.wrapper,
+        { backgroundColor: themeColors.primaryDark },
+      ]}
+    >
       <Animated.View style={[styles.parallaxLayer, parallaxBgStyle]}>
         <LinearGradient
-          colors={Gradients.heroHeader}
+          colors={heroGradient}
           start={GRADIENT_START}
           end={GRADIENT_END}
           style={styles.gradientFill}
         />
         <View style={styles.ambientCircleLarge} />
         <View style={styles.ambientCircleSmall} />
+        {isFestival ? (
+          <>
+            <View
+              pointerEvents="none"
+              style={[styles.toranOverlay, { top: topInset }]}
+            >
+              <ToranGarlandSvg
+                height={normalizeVertical(24)}
+                testID="home-toran-svg"
+              />
+            </View>
+            <View pointerEvents="none" style={styles.rangoliBackdrop}>
+              <RangoliMandalaSvg
+                size={normalize(164)}
+                testID="home-rangoli-svg"
+              />
+            </View>
+          </>
+        ) : null}
       </Animated.View>
 
       <View
@@ -159,18 +190,30 @@ export function HomeHeroHeader({
         <Animated.View style={[styles.topBar, topBarAnimatedStyle]}>
           <View style={styles.greetingBlock}>
             <View style={styles.greetingRow}>
-              <Sun size={normalize(20)} color={Colors.accent} />
-              <Text numberOfLines={1} style={styles.greetingText}>
-                {t(getGreetingKey())}
-                <Text style={styles.greetingName}>{displayName}</Text>
+              {isFestival ? (
+                <DiyaSvgIcon size={normalize(24)} testID="home-diya-icon" />
+              ) : (
+                <Sun size={normalize(20)} color={Colors.accent} />
+              )}
+              <Text
+                numberOfLines={1}
+                testID="home-greeting-text"
+                style={styles.greetingText}
+              >
+                {isFestival ? t('home.greetingDiwali') : t(getGreetingKey())}
+                <Text
+                  style={[styles.greetingName, { color: themeColors.accent }]}
+                >
+                  {displayName}
+                </Text>
               </Text>
             </View>
             <View style={styles.addressRow}>
-              <MapPin size={normalize(13)} color={Colors.secondary} />
+              <MapPin size={normalize(13)} color={themeColors.secondary} />
               <Text
                 numberOfLines={1}
                 ellipsizeMode="tail"
-                style={styles.addressText}
+                style={[styles.addressText, { color: themeColors.secondary }]}
               >
                 {t('home.dummyAddress')}
               </Text>
@@ -195,8 +238,15 @@ export function HomeHeroHeader({
 
         <Animated.View style={[styles.heroCopyBlock, heroCopyAnimatedStyle]}>
           <View style={styles.heroCopyInner}>
-            <View style={styles.heroBadge}>
-              <Text style={styles.heroBadgeText}>{t('home.heroBadge')}</Text>
+            <View
+              style={[
+                styles.heroBadge,
+                { backgroundColor: themeColors.accent },
+              ]}
+            >
+              <Text style={styles.heroBadgeText}>
+                {isFestival ? t('home.festivalHeroBadge') : t('home.heroBadge')}
+              </Text>
             </View>
             <Text style={styles.heroTitle}>{t('home.heroTitle')}</Text>
             <Text style={styles.heroSubtitle}>{t('home.heroSubtitle')}</Text>
@@ -208,11 +258,28 @@ export function HomeHeroHeader({
             onPress={onPressBookVisit}
             style={({ pressed }) => [styles.heroCta, pressed && styles.pressed]}
           >
-            <Text style={styles.heroCtaText}>{t('home.heroCta')}</Text>
-            <ArrowRight size={normalize(18)} color={Colors.primaryDark} />
+            <Text
+              style={[
+                styles.heroCtaText,
+                { color: themeColors.primaryDark },
+              ]}
+            >
+              {t('home.heroCta')}
+            </Text>
+            <ArrowRight size={normalize(18)} color={themeColors.primaryDark} />
           </Pressable>
         </Animated.View>
       </View>
+
+      {isFestival ? (
+        <View pointerEvents="box-none" style={styles.lanternHang}>
+          <FestiveLanternSvg
+            size={normalize(42)}
+            testID="home-lantern-svg"
+            movable
+          />
+        </View>
+      ) : null}
     </View>
   );
 }

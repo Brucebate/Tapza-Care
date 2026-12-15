@@ -14,6 +14,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { DiyaSvgIcon } from '../../../assets/svg';
 import { AnimatedToggleSwitch } from '../../../shared/components/AnimatedToggleSwitch';
 import { changeAppLanguage } from '../../../shared/i18n';
 import {
@@ -32,7 +33,7 @@ import type {
   MainTabParamList,
 } from '../../../shared/types/navigation';
 import { normalize, normalizeVertical } from '../../../shared/utils/responsive';
-import { Colors, Spacing } from '../../../theme';
+import { Colors, Spacing, useAppTheme } from '../../../theme';
 import { clearCachedHomeConfig } from '../../home/services/configService';
 import { styles } from './ProfileScreen.styles';
 
@@ -44,6 +45,7 @@ type Props = BottomTabScreenProps<MainTabParamList, 'Profile'>;
  */
 export function ProfileScreen({ navigation }: Props) {
   const { t, i18n } = useTranslation();
+  const { isFestival, themeColors } = useAppTheme();
   const safeAreaInsets = useSafeAreaInsets();
   const savedName = getPatientName() || t('home.defaultPatientName');
   const currentLanguage: AppLanguage = i18n.language === 'hi' ? 'hi' : 'en';
@@ -84,7 +86,8 @@ export function ProfileScreen({ navigation }: Props) {
 
   return (
     <ScrollView
-      style={styles.container}
+      testID="profile-screen"
+      style={[styles.container, { backgroundColor: themeColors.background }]}
       contentContainerStyle={{
         paddingTop: safeAreaInsets.top + normalizeVertical(Spacing.lg),
         paddingBottom: safeAreaInsets.bottom + normalizeVertical(104),
@@ -92,15 +95,29 @@ export function ProfileScreen({ navigation }: Props) {
       showsVerticalScrollIndicator={false}
     >
       <View style={styles.header}>
-        <View style={styles.badge}>
-          <CircleUserRound size={normalize(16)} color={Colors.primary} />
-          <Text style={styles.badgeText}>{t('profile.badge')}</Text>
+        <View
+          style={[
+            styles.badge,
+            {
+              backgroundColor: themeColors.surfaceMint,
+              borderColor: themeColors.border,
+            },
+          ]}
+        >
+          {isFestival ? (
+            <DiyaSvgIcon size={normalize(16)} testID="profile-diya-icon" />
+          ) : (
+            <CircleUserRound size={normalize(16)} color={themeColors.primary} />
+          )}
+          <Text style={[styles.badgeText, { color: themeColors.primary }]}>
+            {t('profile.badge')}
+          </Text>
         </View>
         <Text style={styles.title}>{t('profile.title')}</Text>
         <Text style={styles.subtitle}>{t('profile.subtitle')}</Text>
       </View>
 
-      <View style={styles.card}>
+      <View style={[styles.card, { borderColor: themeColors.border }]}>
         <View style={styles.row}>
           <Text style={styles.rowLabel}>{t('profile.patientNameLabel')}</Text>
           <Text style={styles.rowValue}>{savedName}</Text>
@@ -121,11 +138,17 @@ export function ProfileScreen({ navigation }: Props) {
             onPress={handleToggleLanguage}
             style={({ pressed }) => [
               styles.actionButton,
+              {
+                backgroundColor: themeColors.surfaceMint,
+                borderColor: themeColors.border,
+              },
               pressed && styles.pressedControl,
             ]}
           >
-            <Globe size={normalize(16)} color={Colors.primary} />
-            <Text style={styles.actionButtonText}>
+            <Globe size={normalize(16)} color={themeColors.primary} />
+            <Text
+              style={[styles.actionButtonText, { color: themeColors.primary }]}
+            >
               {t('profile.switchLanguageButton')}
             </Text>
           </Pressable>
@@ -135,20 +158,26 @@ export function ProfileScreen({ navigation }: Props) {
             onPress={handleEditOnboarding}
             style={({ pressed }) => [
               styles.actionButton,
+              {
+                backgroundColor: themeColors.surfaceMint,
+                borderColor: themeColors.border,
+              },
               pressed && styles.pressedControl,
             ]}
           >
-            <RotateCcw size={normalize(16)} color={Colors.primary} />
-            <Text style={styles.actionButtonText}>
+            <RotateCcw size={normalize(16)} color={themeColors.primary} />
+            <Text
+              style={[styles.actionButtonText, { color: themeColors.primary }]}
+            >
               {t('profile.editOnboardingButton')}
             </Text>
           </Pressable>
         </View>
       </View>
 
-      <View style={styles.card}>
+      <View style={[styles.card, { borderColor: themeColors.border }]}>
         <View style={styles.sectionHeader}>
-          <SlidersHorizontal size={normalize(18)} color={Colors.primary} />
+          <SlidersHorizontal size={normalize(18)} color={themeColors.primary} />
           <Text style={styles.sectionTitle}>
             {t('resilience.simSectionTitle')}
           </Text>
@@ -160,7 +189,13 @@ export function ProfileScreen({ navigation }: Props) {
         <View
           style={[
             styles.switchRow,
-            simConfig.latencyMode === 'slow' && styles.switchRowActive,
+            simConfig.latencyMode === 'slow' && [
+              styles.switchRowActive,
+              {
+                backgroundColor: themeColors.surfaceMint,
+                borderColor: themeColors.primary,
+              },
+            ],
           ]}
         >
           <View
@@ -173,7 +208,7 @@ export function ProfileScreen({ navigation }: Props) {
               size={normalize(16)}
               color={
                 simConfig.latencyMode === 'slow'
-                  ? Colors.primary
+                  ? themeColors.primary
                   : Colors.textSecondary
               }
             />
@@ -184,6 +219,7 @@ export function ProfileScreen({ navigation }: Props) {
           <AnimatedToggleSwitch
             testID="sim-slow-switch"
             accessibilityLabel={t('resilience.simSlowLabel')}
+            activeColor={themeColors.primary}
             value={simConfig.latencyMode === 'slow'}
             onValueChange={val => setLatencyMode(val ? 'slow' : 'normal')}
           />
@@ -221,7 +257,13 @@ export function ProfileScreen({ navigation }: Props) {
         <View
           style={[
             styles.switchRow,
-            simConfig.emptyDoctors && styles.switchRowActive,
+            simConfig.emptyDoctors && [
+              styles.switchRowActive,
+              {
+                backgroundColor: themeColors.surfaceMint,
+                borderColor: themeColors.primary,
+              },
+            ],
           ]}
         >
           <View
@@ -233,7 +275,9 @@ export function ProfileScreen({ navigation }: Props) {
             <UserX
               size={normalize(16)}
               color={
-                simConfig.emptyDoctors ? Colors.primary : Colors.textSecondary
+                simConfig.emptyDoctors
+                  ? themeColors.primary
+                  : Colors.textSecondary
               }
             />
           </View>
@@ -243,6 +287,7 @@ export function ProfileScreen({ navigation }: Props) {
           <AnimatedToggleSwitch
             testID="sim-empty-switch"
             accessibilityLabel={t('resilience.simEmptyDoctorsLabel')}
+            activeColor={themeColors.primary}
             value={simConfig.emptyDoctors}
             onValueChange={val => setEmptyDoctors(val)}
           />
@@ -251,7 +296,13 @@ export function ProfileScreen({ navigation }: Props) {
         <View
           style={[
             styles.switchRow,
-            simConfig.festivalMode && styles.switchRowActive,
+            simConfig.festivalMode && [
+              styles.switchRowActive,
+              {
+                backgroundColor: themeColors.surfaceMint,
+                borderColor: themeColors.primary,
+              },
+            ],
           ]}
         >
           <View
@@ -292,11 +343,17 @@ export function ProfileScreen({ navigation }: Props) {
             onPress={handleClearCache}
             style={({ pressed }) => [
               styles.actionButton,
+              {
+                backgroundColor: themeColors.surfaceMint,
+                borderColor: themeColors.border,
+              },
               pressed && styles.pressedControl,
             ]}
           >
-            <Trash2 size={normalize(16)} color={Colors.primary} />
-            <Text style={styles.actionButtonText}>
+            <Trash2 size={normalize(16)} color={themeColors.primary} />
+            <Text
+              style={[styles.actionButtonText, { color: themeColors.primary }]}
+            >
               {t('resilience.simClearCacheCta')}
             </Text>
           </Pressable>
@@ -307,11 +364,17 @@ export function ProfileScreen({ navigation }: Props) {
             onPress={handleResetSwitches}
             style={({ pressed }) => [
               styles.actionButton,
+              {
+                backgroundColor: themeColors.surfaceMint,
+                borderColor: themeColors.border,
+              },
               pressed && styles.pressedControl,
             ]}
           >
-            <RotateCcw size={normalize(16)} color={Colors.primary} />
-            <Text style={styles.actionButtonText}>
+            <RotateCcw size={normalize(16)} color={themeColors.primary} />
+            <Text
+              style={[styles.actionButtonText, { color: themeColors.primary }]}
+            >
               {t('resilience.simResetCta')}
             </Text>
           </Pressable>

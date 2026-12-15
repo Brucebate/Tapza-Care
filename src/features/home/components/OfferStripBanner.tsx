@@ -3,7 +3,7 @@ import type { ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { normalize } from '../../../shared/utils/responsive';
-import { Colors } from '../../../theme';
+import { Colors, useAppTheme } from '../../../theme';
 import {
   type BankSvgProps,
   HdfcBankSvgIcon,
@@ -62,9 +62,12 @@ export function OfferStripBanner({
   onToggleApply,
 }: OfferStripBannerProps) {
   const { t } = useTranslation();
+  const { isFestival, themeColors } = useAppTheme();
 
   return (
-    <View style={styles.section}>
+    <View
+      style={[styles.section, { backgroundColor: themeColors.background }]}
+    >
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -85,12 +88,27 @@ export function OfferStripBanner({
               onPress={coupon.isLabPromo ? onToggleApply : undefined}
               style={({ pressed }) => [
                 styles.ticketCard,
+                !isAppliedCard && {
+                  backgroundColor: themeColors.surfaceOffer,
+                },
                 isAppliedCard && styles.ticketCardApplied,
                 pressed && coupon.isLabPromo && styles.pressed,
               ]}
             >
-              <View pointerEvents="none" style={styles.notchLeft} />
-              <View pointerEvents="none" style={styles.notchRight} />
+              <View
+                pointerEvents="none"
+                style={[
+                  styles.notchLeft,
+                  { backgroundColor: themeColors.background },
+                ]}
+              />
+              <View
+                pointerEvents="none"
+                style={[
+                  styles.notchRight,
+                  { backgroundColor: themeColors.background },
+                ]}
+              />
 
               <View style={styles.iconTile}>
                 <BankLogoComponent size={BANK_TILE_SIZE} />
@@ -116,7 +134,10 @@ export function OfferStripBanner({
               {isAppliedCard ? (
                 <CheckCircle2 size={normalize(18)} color={Colors.success} />
               ) : (
-                <ChevronRight size={normalize(16)} color={Colors.textMuted} />
+                <ChevronRight
+                  size={normalize(16)}
+                  color={isFestival ? themeColors.primary : Colors.textMuted}
+                />
               )}
             </Pressable>
           );

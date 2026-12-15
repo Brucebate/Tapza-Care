@@ -3,7 +3,7 @@ import type { ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { normalize } from '../../../shared/utils/responsive';
-import { Colors } from '../../../theme';
+import { Colors, useAppTheme } from '../../../theme';
 import { styles } from './HomeCategoriesStrip.styles';
 
 export type HealthcareCategoryId =
@@ -42,9 +42,10 @@ export function HomeCategoriesStrip({
   onSelectCategory,
 }: HomeCategoriesStripProps) {
   const { t } = useTranslation();
+  const { themeColors } = useAppTheme();
 
   return (
-    <View style={styles.section}>
+    <View style={[styles.section, { borderColor: themeColors.border }]}>
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -63,13 +64,24 @@ export function HomeCategoriesStrip({
               onPress={() => onSelectCategory(category.id)}
               style={({ pressed }) => [
                 styles.chip,
-                isActive ? styles.chipActive : styles.chipInactive,
+                isActive
+                  ? [
+                      styles.chipActive,
+                      { backgroundColor: themeColors.primary },
+                    ]
+                  : [
+                      styles.chipInactive,
+                      {
+                        backgroundColor: themeColors.surfaceMint,
+                        borderColor: themeColors.border,
+                      },
+                    ],
                 pressed && styles.chipPressed,
               ]}
             >
               <IconComponent
                 size={normalize(18)}
-                color={isActive ? Colors.onPrimary : Colors.primaryDark}
+                color={isActive ? Colors.onPrimary : themeColors.primaryDark}
               />
               <Text
                 style={[

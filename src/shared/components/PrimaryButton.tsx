@@ -6,7 +6,7 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
-import { Gradients, Motion } from '../../theme';
+import { Gradients, Motion, useAppTheme } from '../../theme';
 import { styles } from './PrimaryButton.styles';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
@@ -34,6 +34,7 @@ export function PrimaryButton({
   rightIcon,
   testID,
 }: PrimaryButtonProps) {
+  const { isFestival } = useAppTheme();
   const scale = useSharedValue(REST_SCALE);
 
   const animatedStyle = useAnimatedStyle(() => ({
@@ -70,7 +71,13 @@ export function PrimaryButton({
       ]}
     >
       <LinearGradient
-        colors={disabled ? Gradients.disabledAction : Gradients.primaryAction}
+        colors={
+          disabled
+            ? Gradients.disabledAction
+            : isFestival
+              ? Gradients.festivalPrimaryAction
+              : Gradients.primaryAction
+        }
         start={GRADIENT_START}
         end={GRADIENT_END}
         style={styles.gradient}

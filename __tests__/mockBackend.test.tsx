@@ -5,10 +5,13 @@
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
 import '../src/shared/i18n';
+import { BookingsScreen } from '../src/features/bookings';
 import { getUpcomingBookingDates } from '../src/features/bookings/services/bookingApi';
 import { HomeScreen } from '../src/features/home';
 import { clearCachedHomeConfig } from '../src/features/home/services/configService';
+import { PrescriptionsScreen } from '../src/features/prescriptions';
 import { fetchPrescriptions } from '../src/features/prescriptions/services/prescriptionsApi';
+import { ProfileScreen } from '../src/features/profile';
 import {
   clearServerReservedSlots,
   mockRequest,
@@ -24,6 +27,7 @@ import {
   togglePrescriptionDose,
 } from '../src/shared/storage/careData';
 import { storage } from '../src/shared/storage/mmkv';
+import { Palette, ThemeProvider } from '../src/theme';
 import {
   type Doctor,
   type LayoutConfig,
@@ -79,7 +83,7 @@ describe('Canonical Mock Backend & Server-Driven LayoutConfig', () => {
     ).toBe(true);
   });
 
-  test('HomeScreen renders FestivalBanner under festival config and safely ignores unknown section types', async () => {
+  test('HomeScreen renders Happy Diwali greeting, Diwali SVGs, and Festival theme under festival config', async () => {
     jest.useFakeTimers();
     setFestivalMode(true);
 
@@ -91,10 +95,12 @@ describe('Canonical Mock Backend & Server-Driven LayoutConfig', () => {
     let tree!: ReactTestRenderer.ReactTestRenderer;
     await ReactTestRenderer.act(async () => {
       tree = ReactTestRenderer.create(
-        <HomeScreen
-          navigation={navigation}
-          route={{ key: 'Home', name: 'Home' }}
-        />,
+        <ThemeProvider>
+          <HomeScreen
+            navigation={navigation}
+            route={{ key: 'Home', name: 'Home' }}
+          />
+        </ThemeProvider>,
       );
     });
 
@@ -105,6 +111,64 @@ describe('Canonical Mock Backend & Server-Driven LayoutConfig', () => {
     expect(
       tree.root.findByProps({ testID: 'home-festival-banner' }),
     ).toBeTruthy();
+    expect(tree.root.findByProps({ testID: 'home-diya-icon' })).toBeTruthy();
+    expect(tree.root.findByProps({ testID: 'home-toran-svg' })).toBeTruthy();
+    expect(tree.root.findByProps({ testID: 'home-rangoli-svg' })).toBeTruthy();
+    expect(tree.root.findByProps({ testID: 'home-lantern-svg' })).toBeTruthy();
+
+    const greetingNode = tree.root.findByProps({ testID: 'home-greeting-text' });
+    const greetingText = Array.isArray(greetingNode.props.children)
+      ? greetingNode.props.children[0]
+      : '';
+    expect(greetingText).toBe('Happy Diwali, ');
+
+    const consultChip = tree.root.findByProps({
+      testID: 'category-chip-consult',
+    });
+    const chipStyles = consultChip.props.style({ pressed: false });
+    expect(JSON.stringify(chipStyles)).toContain(Palette.festivalPrimary);
+
+    await ReactTestRenderer.act(async () => {
+      tree.unmount();
+    });
+  });
+
+  test('HomeScreen renders time-of-day greeting and omits Diwali SVGs when festival mode is off', async () => {
+    jest.useFakeTimers();
+    setFestivalMode(false);
+
+    const navigation = {
+      navigate: jest.fn(),
+      getParent: jest.fn(() => ({ navigate: jest.fn() })),
+    } as unknown as React.ComponentProps<typeof HomeScreen>['navigation'];
+
+    let tree!: ReactTestRenderer.ReactTestRenderer;
+    await ReactTestRenderer.act(async () => {
+      tree = ReactTestRenderer.create(
+        <ThemeProvider>
+          <HomeScreen
+            navigation={navigation}
+            route={{ key: 'Home', name: 'Home' }}
+          />
+        </ThemeProvider>,
+      );
+    });
+
+    await ReactTestRenderer.act(async () => {
+      jest.advanceTimersByTime(400);
+    });
+
+    expect(tree.root.findAllByProps({ testID: 'home-diya-icon' })).toHaveLength(
+      0,
+    );
+    expect(
+      tree.root.findAllByProps({ testID: 'home-toran-svg' }),
+    ).toHaveLength(0);
+    const greetingNode = tree.root.findByProps({ testID: 'home-greeting-text' });
+    const greetingText = Array.isArray(greetingNode.props.children)
+      ? greetingNode.props.children[0]
+      : '';
+    expect(greetingText).not.toBe('Happy Diwali, ');
 
     await ReactTestRenderer.act(async () => {
       tree.unmount();
@@ -198,5 +262,71 @@ describe('Canonical Mock Backend & Server-Driven LayoutConfig', () => {
       .find(med => med.id === 'med_paracetamol')
       ?.doses.find(d => d.slot === 'morning');
     expect(morningDose?.takenToday).toBe(true);
+  });
+
+  test('Bookings, Prescriptions, and Profile screens apply Diwali festival theme and diya icons under festival mode', async () => {
+    jest.useFakeTimers();
+    setFestivalMode(true);
+
+    const mockNav = {
+      navigate: jest.fn(),
+      getParent: jest.fn(() => ({ navigate: jest.fn(), reset: jest.fn() })),
+    };
+
+    let tree!: ReactTestRenderer.ReactTestRenderer;
+    await ReactTestRenderer.act(async () => {
+      tree = ReactTestRenderer.create(
+        <ThemeProvider>
+          <BookingsScreen
+            navigation={
+              mockNav as unknown as React.ComponentProps<
+                typeof BookingsScreen
+              >['navigation']
+            }
+            route={{ key: 'Bookings', name: 'Bookings' }}
+          />
+          <PrescriptionsScreen />
+          <ProfileScreen
+            navigation={
+              mockNav as unknown as React.ComponentProps<
+                typeof ProfileScreen
+              >['navigation']
+            }
+            route={{ key: 'Profile', name: 'Profile' }}
+          />
+        </ThemeProvider>,
+      );
+    });
+
+    await ReactTestRenderer.act(async () => {
+      jest.advanceTimersByTime(400);
+    });
+
+    expect(
+      tree.root.findByProps({ testID: 'bookings-diya-icon' }),
+    ).toBeTruthy();
+    expect(
+      tree.root.findByProps({ testID: 'prescriptions-diya-icon' }),
+    ).toBeTruthy();
+    expect(tree.root.findByProps({ testID: 'profile-diya-icon' })).toBeTruthy();
+
+    const bookingsView = tree.root.findByProps({ testID: 'bookings-screen' });
+    expect(JSON.stringify(bookingsView.props.style)).toContain(
+      Palette.festivalSurface,
+    );
+
+    const rxView = tree.root.findByProps({ testID: 'prescriptions-screen' });
+    expect(JSON.stringify(rxView.props.style)).toContain(
+      Palette.festivalSurface,
+    );
+
+    const profileView = tree.root.findByProps({ testID: 'profile-screen' });
+    expect(JSON.stringify(profileView.props.style)).toContain(
+      Palette.festivalSurface,
+    );
+
+    await ReactTestRenderer.act(async () => {
+      tree.unmount();
+    });
   });
 });

@@ -6,12 +6,13 @@ import LinearGradient from 'react-native-linear-gradient';
 import {
   BloodDropSvgIcon,
   DoctorVisitSvgIcon,
+  FestiveSparkleSvg,
   PharmacySvgIcon,
   type SvgIconProps,
   VaccineSvgIcon,
 } from '../../../assets/svg';
 import { normalize } from '../../../shared/utils/responsive';
-import { Gradients, IconPalette } from '../../../theme';
+import { IconPalette, useAppTheme } from '../../../theme';
 import { styles } from './FamilyWellnessSection.styles';
 
 const STEAL_DEAL_LOTTIE = require('../../../assets/lottie/stealdeal.json');
@@ -80,6 +81,7 @@ export function FamilyWellnessSection({
   onPressDoctorVisit,
 }: FamilyWellnessSectionProps) {
   const { t } = useTranslation();
+  const { isFestival, themeColors, wellnessGradient } = useAppTheme();
 
   const renderGridRow = (items: readonly BentoCardItem[]) => (
     <View style={styles.gridRow}>
@@ -100,7 +102,12 @@ export function FamilyWellnessSection({
                 <SvgIconComponent size={normalize(28)} />
               </View>
             </View>
-            <View style={styles.smallCardFooter}>
+            <View
+              style={[
+                styles.smallCardFooter,
+                { backgroundColor: themeColors.primary },
+              ]}
+            >
               <Text
                 numberOfLines={1}
                 adjustsFontSizeToFit
@@ -122,6 +129,7 @@ export function FamilyWellnessSection({
               onPress={onPressDoctorVisit}
               style={({ pressed }) => [
                 styles.smallCard,
+                { borderColor: themeColors.border },
                 pressed && styles.pressed,
               ]}
             >
@@ -131,7 +139,10 @@ export function FamilyWellnessSection({
         }
 
         return (
-          <View key={item.key} style={styles.smallCard}>
+          <View
+            key={item.key}
+            style={[styles.smallCard, { borderColor: themeColors.border }]}
+          >
             {cardInner}
           </View>
         );
@@ -142,21 +153,36 @@ export function FamilyWellnessSection({
   return (
     <View style={styles.wrapper}>
       <LinearGradient
-        colors={Gradients.wellnessSection}
+        colors={wellnessGradient}
         start={GRADIENT_START}
         end={GRADIENT_END}
         style={styles.gradientContainer}
       >
         <View style={styles.spotlightHeader}>
-          <View style={styles.spotlightPill}>
-            <Text style={styles.spotlightTitle}>
+          <View
+            style={[
+              styles.spotlightPill,
+              isFestival && [
+                styles.spotlightPillFestive,
+                { borderColor: themeColors.accent },
+              ],
+            ]}
+          >
+            {isFestival ? <FestiveSparkleSvg size={normalize(16)} /> : null}
+            <Text
+              style={[
+                styles.spotlightTitle,
+                { color: themeColors.primaryDark },
+              ]}
+            >
               {t('home.wellnessHeading')}
             </Text>
+            {isFestival ? <FestiveSparkleSvg size={normalize(16)} /> : null}
           </View>
         </View>
 
         <View style={styles.bentoRow}>
-          <View style={styles.tallCard}>
+          <View style={[styles.tallCard, { borderColor: themeColors.border }]}>
             <View style={styles.tallCardHeader}>
               <Text style={styles.tallCardTitle}>
                 {t('home.stealDealTitle')}
@@ -181,9 +207,19 @@ export function FamilyWellnessSection({
               />
             </View>
 
-            <View style={styles.dealPricePill}>
+            <View
+              style={[
+                styles.dealPricePill,
+                { backgroundColor: themeColors.primary },
+              ]}
+            >
               <View style={styles.oldPriceWrapper}>
-                <Text style={styles.dealOldPrice}>
+                <Text
+                  style={[
+                    styles.dealOldPrice,
+                    { color: themeColors.secondary },
+                  ]}
+                >
                   {t('home.stealDealOldPrice')}
                 </Text>
                 <View pointerEvents="none" style={styles.oldPriceStrike} />

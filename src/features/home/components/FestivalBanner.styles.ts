@@ -13,18 +13,36 @@ export const styles = StyleSheet.create({
     paddingBottom: normalizeVertical(Spacing.xs),
   },
   card: {
+    borderRadius: Radii.md,
+    ...Shadows.card,
+    overflow: 'hidden',
+  },
+  cardGradient: {
+    position: 'relative',
+    paddingTop: normalizeVertical(Spacing.lg),
+    paddingBottom: normalizeVertical(Spacing.md),
+    paddingHorizontal: normalize(Spacing.md),
+  },
+  toranTop: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+  },
+  rangoliCorner: {
+    position: 'absolute',
+    right: -normalize(18),
+    bottom: -normalizeVertical(18),
+    opacity: 0.24,
+  },
+  row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: normalize(Spacing.md),
-    backgroundColor: Colors.surface,
-    borderRadius: Radii.md,
-    ...Shadows.card,
-    paddingHorizontal: normalize(Spacing.md),
-    paddingVertical: normalizeVertical(Spacing.md),
   },
   iconBadge: {
-    width: normalize(40),
-    height: normalize(40),
+    width: normalize(44),
+    height: normalize(44),
     borderRadius: Radii.full,
     backgroundColor: Colors.accentSoft,
     alignItems: 'center',
@@ -40,6 +58,6 @@ export const styles = StyleSheet.create({
   },
   greeting: {
     ...responsiveText(Typography.caption),
-    color: Colors.textSecondary,
+    color: Colors.textPrimary,
   },
 });

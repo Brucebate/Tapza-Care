@@ -13,6 +13,8 @@ export const styles = StyleSheet.create({
     backgroundColor: Colors.background,
   },
   banner: {
+    position: 'relative',
+    overflow: 'hidden',
     backgroundColor: Colors.primaryDark,
     borderRadius: normalize(Radii.md),
     padding: normalize(Spacing.lg),
@@ -20,6 +22,19 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: normalize(Spacing.md),
+  },
+  festiveRangoli: {
+    position: 'absolute',
+    right: -normalize(24),
+    bottom: -normalizeVertical(28),
+    opacity: 0.16,
+  },
+  festiveLantern: {
+    position: 'absolute',
+    right: normalize(Spacing.md),
+    top: -normalizeVertical(4),
+    opacity: 0.9,
+    zIndex: 2,
   },
   copyColumn: {
     flex: 1,

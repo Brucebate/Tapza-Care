@@ -9,7 +9,7 @@ import {
   QuickRemindersSvgIcon,
 } from '../../../assets/svg';
 import { normalize } from '../../../shared/utils/responsive';
-import { IconPalette } from '../../../theme';
+import { IconPalette, useAppTheme } from '../../../theme';
 import { styles } from './QuickActionsSection.styles';
 
 export type QuickActionId = 'book' | 'prescriptions' | 'reminders' | 'family';
@@ -63,9 +63,18 @@ export function QuickActionsSection({
   onPressAction,
 }: QuickActionsSectionProps) {
   const { t } = useTranslation();
+  const { isFestival, themeColors } = useAppTheme();
 
   return (
-    <View style={styles.section}>
+    <View
+      style={[
+        styles.section,
+        {
+          backgroundColor: themeColors.background,
+          borderBottomColor: themeColors.border,
+        },
+      ]}
+    >
       <Text style={styles.heading}>{t('home.quickActionsTitle')}</Text>
 
       <View style={styles.row}>
@@ -79,11 +88,19 @@ export function QuickActionsSection({
               onPress={() => onPressAction(action.id)}
               style={({ pressed }) => [
                 styles.actionCard,
+                { borderColor: themeColors.border },
                 pressed && styles.pressed,
               ]}
             >
               <View
-                style={[styles.iconCircle, { backgroundColor: action.iconBg }]}
+                style={[
+                  styles.iconCircle,
+                  {
+                    backgroundColor: isFestival
+                      ? themeColors.surfaceMint
+                      : action.iconBg,
+                  },
+                ]}
               >
                 <SvgIconComponent size={normalize(26)} />
               </View>

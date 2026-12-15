@@ -21,3 +21,12 @@ export {
   QuickRemindersSvgIcon,
 } from './QuickActionIcons';
 export type { QuickActionSvgProps } from './QuickActionIcons';
+
+export {
+  DiyaSvgIcon,
+  FestiveLanternSvg,
+  FestiveSparkleSvg,
+  RangoliMandalaSvg,
+  ToranGarlandSvg,
+} from './DiwaliFestivalIcons';
+export type { DiwaliSvgProps, ToranSvgProps } from './DiwaliFestivalIcons';

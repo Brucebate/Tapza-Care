@@ -240,5 +240,21 @@ This log tracks the prompts and architectural decisions that shaped **Tapza Care
 
 ---
 
-<!-- Add new sections below as you build navigation, storage, screens, and features. -->
+---
+
+## 16. Diwali Festival Theme & Bespoke Diwali SVG Experience
+
+- **Prompt / Intent:** Upgrade Festival Mode across the entire Home screen with rich Diwali SVG vector artwork, festive marigold-bronze-cream theming across every section band and card, and replacing "Good Morning / Afternoon / Evening" with "Happy Diwali, \<Name\>" when Festival Mode is enabled.
+- **Outcome:**
+  - Extended `Palette`, `Gradients`, `IconPalette`, and `getThemeColors` in `src/theme/colors.ts` plus `ThemeContext.tsx` (`isFestival`, `heroGradient`, `wellnessGradient`) so every Home surface, border, gradient, and button shifts cohesively in Festival Mode.
+  - Created custom Diwali SVG components in `src/assets/svg/DiwaliFestivalIcons.tsx` (`DiyaSvgIcon`, `ToranGarlandSvg`, `RangoliMandalaSvg`, `FestiveLanternSvg`, `FestiveSparkleSvg`) exported via `src/assets/svg/index.ts`.
+  - Updated `mockData.ts` (`FESTIVAL_LAYOUT_CONFIG`), `en.ts` / `hi.ts` (`greetingDiwali`, `festivalHeroBadge`), `HomeHeroHeader.tsx` (Toran drape, Rangoli watermark, Lantern accent, Diya lamp replacing Sun, `"Happy Diwali, "` greeting), `StickySearchHeader.tsx`, `FestivalBanner.tsx`, `FamilyWellnessSection.tsx`, `HomeCategoriesStrip.tsx`, `CategoryServicesSection.tsx`, `SeniorCarePromo.tsx`, `OfferStripBanner.tsx`, `QuickActionsSection.tsx`, and `AvailableDoctorsSection.tsx`.
+  - Extended Diwali Festival Mode across `PrimaryButton.tsx` (`festivalPrimaryAction` gradient) and the remaining tabs/detail screens: `BookingsScreen.tsx` (`bookings-diya-icon`, festive background/borders/refresh tint/snackbar), `PrescriptionsScreen.tsx` & `PrescriptionDetailScreen.tsx` (`prescriptions-diya-icon`, `FestiveSparkleSvg`, festive adherence banner/slot tags/schedule pills), and `ProfileScreen.tsx` (`profile-diya-icon`, warm cards, themed action tiles and toggles).
+  - Animated all 5 Diwali SVG components in `src/assets/svg/DiwaliFestivalIcons.tsx` (+ `.styles.ts`) with UI-thread Reanimated loops driven by `Motion.festive` tokens (`DiyaSvgIcon` flickering flame & halo over stationary clay bowl, `ToranGarlandSvg` gentle breeze sway, `RangoliMandalaSvg` slow continuous lotus rotation, `FestiveSparkleSvg` twinkle pulse, and `FestiveLanternSvg` pendulum swing + `Gesture.Pan` drag-and-spring-back physics on Hero & SeniorCarePromo).
+  - Expanded `__tests__/mockBackend.test.tsx` to verify Diwali Festival rendering across Home, Bookings, Prescriptions, and Profile as well as Normal Day fallback.
+- **Rejected / Corrected:**
+  - **Custom `react-native-svg` vector components over large festive PNGs:** Keeps APK/IPA size small, renders sharp at any DPI, and pulls colors straight from `IconPalette`.
+- **Verified:** Ran `npx tsc --noEmit`, `npm run lint`, and `npm test` after the final code edit — all passed (0 TypeScript errors, 0 ESLint errors or warnings, 6/6 Jest suites and 25/25 tests passing). Native Android/iOS builds were not run.
+
+
 

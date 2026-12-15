@@ -4,7 +4,7 @@ import { Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { SkeletonBox } from '../../../shared/components/SkeletonBox';
 import type { AppLanguage } from '../../../shared/types/navigation';
 import { normalize, normalizeVertical } from '../../../shared/utils/responsive';
-import { Colors, Radii } from '../../../theme';
+import { Colors, Radii, useAppTheme } from '../../../theme';
 import { useBookings } from '../../bookings/hooks/useBookings';
 import { DOCTORS, type DoctorProfile, getDoctorField } from '../../doctors';
 import { styles } from './AvailableDoctorsSection.styles';
@@ -34,6 +34,7 @@ export function AvailableDoctorsSection({
   onRetryDoctors,
 }: AvailableDoctorsSectionProps) {
   const { t, i18n } = useTranslation();
+  const { themeColors } = useAppTheme();
   const { findDoctorBooking } = useBookings();
   const lang: AppLanguage = i18n.language === 'hi' ? 'hi' : 'en';
   const normalizedQuery = searchQuery.trim().toLowerCase();
@@ -137,6 +138,7 @@ export function AvailableDoctorsSection({
               onPress={onRetryDoctors}
               style={({ pressed }) => [
                 styles.stateRetryBtn,
+                { backgroundColor: themeColors.primary },
                 pressed && styles.pressed,
               ]}
             >
@@ -179,6 +181,10 @@ export function AvailableDoctorsSection({
               testID={`doctor-card-${doctor.id}`}
               style={[
                 styles.doctorCard,
+                !isBooked && {
+                  backgroundColor: themeColors.surfaceMint,
+                  borderColor: themeColors.border,
+                },
                 isBooked && !isPending && styles.doctorCardBooked,
                 isPending && styles.doctorCardPending,
               ]}
@@ -257,6 +263,7 @@ export function AvailableDoctorsSection({
                 }
                 style={({ pressed }) => [
                   styles.bookButton,
+                  !isBooked && { backgroundColor: themeColors.primary },
                   isBooked && !isPending && styles.bookButtonBooked,
                   isPending && styles.bookButtonPending,
                   pressed && styles.pressed,
@@ -306,7 +313,9 @@ export function AvailableDoctorsSection({
             pressed && styles.pressed,
           ]}
         >
-          <Text style={styles.seeAllText}>{t('home.seeAll')}</Text>
+          <Text style={[styles.seeAllText, { color: themeColors.primaryDark }]}>
+            {t('home.seeAll')}
+          </Text>
         </Pressable>
       </View>
 

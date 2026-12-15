@@ -43,6 +43,11 @@ export const styles = StyleSheet.create({
     paddingHorizontal: normalize(Spacing.xl),
     paddingVertical: normalizeVertical(Spacing.xs),
   },
+  spotlightPillFestive: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: normalize(Spacing.xs),
+  },
   spotlightTitle: {
     ...responsiveText(Typography.heroSubheading),
     color: Colors.primaryDark,

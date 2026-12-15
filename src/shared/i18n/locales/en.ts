@@ -57,12 +57,14 @@ export const en = {
     greetingMorning: 'Good Morning, ',
     greetingAfternoon: 'Good Afternoon, ',
     greetingEvening: 'Good Evening, ',
+    greetingDiwali: 'Happy Diwali, ',
     defaultPatientName: 'Friend',
     dummyAddress: 'Banjara Hills, Road No. 12, Hyderabad · 500034',
     profileA11y: 'Open profile',
     searchPlaceholder: 'Search doctors, lab tests, or medicines',
     clearSearchA11y: 'Clear search',
     heroBadge: '24/7 Care Ready',
+    festivalHeroBadge: 'Diwali Care Fest · Save up to 25%',
     heroTitle: 'Your health deserves the best care',
     heroSubtitle: 'Same-day doctor visits & home lab tests across Hyderabad.',
     heroCta: 'Book a visit',
@@ -368,12 +370,14 @@ export type TranslationSchema = {
     greetingMorning: string;
     greetingAfternoon: string;
     greetingEvening: string;
+    greetingDiwali: string;
     defaultPatientName: string;
     dummyAddress: string;
     profileA11y: string;
     searchPlaceholder: string;
     clearSearchA11y: string;
     heroBadge: string;
+    festivalHeroBadge: string;
     heroTitle: string;
     heroSubtitle: string;
     heroCta: string;

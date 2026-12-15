@@ -22,4 +22,17 @@ export const Motion = {
   bezier: {
     standard: [0.2, 0, 0, 1] as const,
   },
+  festive: {
+    flameFlickerMs: 950,
+    toranSwayMs: 2400,
+    rangoliRotateMs: 28000,
+    lanternSwingMs: 2100,
+    sparkleTwinkleMs: 1300,
+    flameMinScale: 0.94,
+    flameMaxScale: 1.1,
+    lanternMaxDeg: 5,
+    toranShiftPx: 3,
+    sparkleMinScale: 0.85,
+    sparkleMaxScale: 1.15,
+  },
 } as const;
