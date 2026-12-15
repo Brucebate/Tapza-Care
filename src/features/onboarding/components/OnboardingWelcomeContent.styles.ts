@@ -7,7 +7,7 @@ import {
 import { Colors, Radii, Shadows, Spacing, Typography } from '../../../theme';
 
 const heroHaloSize = normalize(92);
-const heroLogoSize = normalize(50);
+const heroLogoSize = normalize(55);
 const heroLogoCardSize = normalize(68);
 const featureIconSize = Math.max(44, normalize(44));
 
@@ -33,7 +33,8 @@ export const styles = StyleSheet.create({
     backgroundColor: Colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
-    ...Shadows.card,
+    marginBottom: normalizeVertical(Spacing.sm),
+    // ...Shadows.card,
   },
   heroLogo: {
     width: heroLogoSize,

@@ -11,13 +11,13 @@ import { styles } from './OnboardingWelcomeContent.styles';
 interface FeatureItem {
   key: string;
   titleKey:
-    | 'onboardingWelcome.features.remindersTitle'
-    | 'onboardingWelcome.features.routineTitle'
-    | 'onboardingWelcome.features.familyTitle';
+  | 'onboardingWelcome.features.remindersTitle'
+  | 'onboardingWelcome.features.routineTitle'
+  | 'onboardingWelcome.features.familyTitle';
   descriptionKey:
-    | 'onboardingWelcome.features.remindersDescription'
-    | 'onboardingWelcome.features.routineDescription'
-    | 'onboardingWelcome.features.familyDescription';
+  | 'onboardingWelcome.features.remindersDescription'
+  | 'onboardingWelcome.features.routineDescription'
+  | 'onboardingWelcome.features.familyDescription';
   Icon: ComponentType<{ size?: number; color?: string }>;
   iconBg: string;
   iconColor: string;
@@ -65,21 +65,21 @@ export function OnboardingWelcomeContent() {
   return (
     <View>
       <View style={styles.heroSection}>
-        <LinearGradient
+        {/* <LinearGradient
           colors={Gradients.heroAura}
           start={HERO_AURA_START}
           end={HERO_AURA_END}
           style={styles.heroHalo}
-        >
-          <View style={styles.heroLogoCard}>
-            <Image
-              source={TAPZA_LOGO}
-              style={styles.heroLogo}
-              resizeMode="contain"
-              accessibilityLabel={t('common.brandName', { lng: 'en' })}
-            />
-          </View>
-        </LinearGradient>
+        > */}
+        <View style={styles.heroLogoCard}>
+          <Image
+            source={TAPZA_LOGO}
+            style={styles.heroLogo}
+            resizeMode="contain"
+            accessibilityLabel={t('common.brandName', { lng: 'en' })}
+          />
+        </View>
+        {/* </LinearGradient> */}
 
         <View style={styles.badge}>
           <HeartPulse size={normalize(16)} color={Colors.primary} />
