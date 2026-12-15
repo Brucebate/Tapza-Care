@@ -6,14 +6,33 @@ Patients can discover doctors and care packages in Hyderabad clinics, pick dates
 
 ---
 
+## Demo Video & Screenshots
+
+### App Walkthrough Video
+- **[Watch / Download Demo Video (`src/docs/tapzacareVideo.mp4`, ~98 MB)](src/docs/tapzacareVideo.mp4)**  
+  *For reviewers on GitHub:* Because the video is ~98 MB in the repository, click the link above and choose **View raw** (or download it locally from `src/docs/tapzacareVideo.mp4`) to play the full walkthrough.
+
+### Screenshots
+
+| Home (Normal Day) | Home (Diwali Config) | Profile & QA Switches |
+| :---: | :---: | :---: |
+| <img src="src/docs/tapzaa1.jpeg" width="220" alt="Home Screen - Normal Day Theme" /> | <img src="src/docs/tapza2.jpeg" width="220" alt="Home Screen - Diwali Festival Theme" /> | <img src="src/docs/tapzass3.jpeg" width="220" alt="Profile & Mock Resilience Switches" /> |
+
+| Bookings Tab | Booking Bottom Sheet | Booking Confirmed |
+| :---: | :---: | :---: |
+| <img src="src/docs/tapza4.jpeg" width="220" alt="Bookings Screen" /> | <img src="src/docs/tapza5.jpeg" width="220" alt="Gesture-Driven Booking Bottom Sheet" /> | <img src="src/docs/tapza6.jpeg" width="220" alt="Booking Confirmed Lottie State" /> |
+
+---
+
 ## Table of Contents
-1. [How to Run](#how-to-run)
-2. [Testing Mock Resilience & Runtime Config In-App](#testing-mock-resilience--runtime-config-in-app)
-3. [Folder Structure & Why](#folder-structure--why)
-4. [Architectural Decisions](#architectural-decisions)
-5. [Runtime Config Architecture (`GET /config`)](#runtime-config-architecture-get-config)
-6. [What We Cut & Why (Remaining Scope)](#what-we-cut--why-remaining-scope)
-7. [Honest Time Spent](#honest-time-spent)
+1. [Demo Video & Screenshots](#demo-video--screenshots)
+2. [How to Run](#how-to-run)
+3. [Testing Mock Resilience & Runtime Config In-App](#testing-mock-resilience--runtime-config-in-app)
+4. [Folder Structure & Why](#folder-structure--why)
+5. [Architectural Decisions](#architectural-decisions)
+6. [Runtime Config Architecture (`GET /config`)](#runtime-config-architecture-get-config)
+7. [What We Cut & Why (Remaining Scope)](#what-we-cut--why-remaining-scope)
+8. [Honest Time Spent](#honest-time-spent)
 
 ---
 
