@@ -1,11 +1,12 @@
 import type { BottomSheetModal } from '@gorhom/bottom-sheet';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { useFocusEffect, useIsFocused } from '@react-navigation/native';
-import { WifiOff } from 'lucide-react-native';
+import { LogOut, WifiOff } from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StatusBar, Text, View } from 'react-native';
 import Animated, {
+  FadeInDown,
   useAnimatedScrollHandler,
   useSharedValue,
 } from 'react-native-reanimated';
@@ -24,7 +25,7 @@ import {
   normalizeVertical,
   useResponsive,
 } from '../../../shared/utils/responsive';
-import { Colors, Spacing, useAppTheme } from '../../../theme';
+import { Colors, Motion, Spacing, useAppTheme } from '../../../theme';
 import { type DoctorProfile, DOCTORS } from '../../doctors';
 import { fetchDoctors } from '../../doctors/services/doctorsApi';
 import { AvailableDoctorsSection } from '../components/AvailableDoctorsSection';
@@ -54,6 +55,7 @@ import { RemindersSheet } from '../components/RemindersSheet';
 import { SectionBand } from '../components/SectionBand';
 import { SeniorCarePromo } from '../components/SeniorCarePromo';
 import { StickySearchHeader } from '../components/StickySearchHeader';
+import { useDoubleBackExit } from '../hooks/useDoubleBackExit';
 import {
   DEFAULT_HOME_CONFIG,
   fetchHomeConfig,
@@ -76,6 +78,7 @@ export function HomeScreen({ navigation }: Props) {
   const { themeColors, applyHomeConfig } = useAppTheme();
   const safeAreaInsets = useSafeAreaInsets();
   const isFocused = useIsFocused();
+  const { showExitSnackbar } = useDoubleBackExit(isFocused);
   const { screenHeight } = useResponsive();
   const scrollY = useSharedValue(0);
   const viewportHeight = useSharedValue(screenHeight);
@@ -412,6 +415,24 @@ export function HomeScreen({ navigation }: Props) {
       />
 
       <RemindersSheet sheetRef={remindersSheetRef} />
+
+      {showExitSnackbar ? (
+        <Animated.View
+          testID="home-exit-snackbar"
+          accessibilityLiveRegion="polite"
+          entering={FadeInDown.duration(Motion.duration.toastEnter)}
+          style={[
+            styles.exitSnackbar,
+            {
+              bottom: safeAreaInsets.bottom + normalizeVertical(96),
+              backgroundColor: themeColors.primaryDark,
+            },
+          ]}
+        >
+          <LogOut size={normalize(16)} color={themeColors.secondary} />
+          <Text style={styles.exitSnackbarText}>{t('home.exitPrompt')}</Text>
+        </Animated.View>
+      ) : null}
     </View>
   );
 }

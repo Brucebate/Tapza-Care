@@ -3,6 +3,7 @@
  */
 
 import React from 'react';
+import { BackHandler } from 'react-native';
 import ReactTestRenderer from 'react-test-renderer';
 import '../src/shared/i18n';
 import { BookingsScreen } from '../src/features/bookings';
@@ -328,5 +329,82 @@ describe('Canonical Mock Backend & Server-Driven LayoutConfig', () => {
     await ReactTestRenderer.act(async () => {
       tree.unmount();
     });
+  });
+
+  test('HomeScreen intercepts first back swipe with exit snackbar and exits app on second press within window', async () => {
+    jest.useFakeTimers();
+    let capturedBackHandler: (() => boolean) | undefined;
+    const removeMock = jest.fn();
+    const addListenerSpy = jest
+      .spyOn(BackHandler, 'addEventListener')
+      .mockImplementation((_eventName, handler) => {
+        capturedBackHandler = handler as () => boolean;
+        return { remove: removeMock };
+      });
+    const exitAppSpy = jest
+      .spyOn(BackHandler, 'exitApp')
+      .mockImplementation(() => {});
+
+    const navigation = {
+      navigate: jest.fn(),
+      getParent: jest.fn(() => ({ navigate: jest.fn() })),
+    } as unknown as React.ComponentProps<typeof HomeScreen>['navigation'];
+
+    let tree!: ReactTestRenderer.ReactTestRenderer;
+    await ReactTestRenderer.act(async () => {
+      tree = ReactTestRenderer.create(
+        <HomeScreen
+          navigation={navigation}
+          route={{ key: 'Home', name: 'Home' }}
+        />,
+      );
+    });
+    await ReactTestRenderer.act(async () => {
+      jest.advanceTimersByTime(400);
+    });
+
+    expect(capturedBackHandler).toBeDefined();
+    expect(
+      tree.root.findAllByProps({ testID: 'home-exit-snackbar' }),
+    ).toHaveLength(0);
+
+    // First back swipe -> shows snackbar, does not exit
+    let handled = false;
+    await ReactTestRenderer.act(async () => {
+      handled = capturedBackHandler ? capturedBackHandler() : false;
+    });
+    expect(handled).toBe(true);
+    expect(
+      tree.root.findByProps({ testID: 'home-exit-snackbar' }),
+    ).toBeTruthy();
+    expect(exitAppSpy).not.toHaveBeenCalled();
+
+    // Wait past 2200ms window -> snackbar auto-hides cleanly
+    await ReactTestRenderer.act(async () => {
+      jest.advanceTimersByTime(2300);
+    });
+    expect(
+      tree.root.findAllByProps({ testID: 'home-exit-snackbar' }),
+    ).toHaveLength(0);
+
+    // Trigger twice inside window -> second press exits app
+    await ReactTestRenderer.act(async () => {
+      capturedBackHandler?.();
+    });
+    expect(
+      tree.root.findByProps({ testID: 'home-exit-snackbar' }),
+    ).toBeTruthy();
+    await ReactTestRenderer.act(async () => {
+      capturedBackHandler?.();
+    });
+    expect(exitAppSpy).toHaveBeenCalledTimes(1);
+
+    await ReactTestRenderer.act(async () => {
+      tree.unmount();
+    });
+    expect(removeMock).toHaveBeenCalled();
+
+    addListenerSpy.mockRestore();
+    exitAppSpy.mockRestore();
   });
 });

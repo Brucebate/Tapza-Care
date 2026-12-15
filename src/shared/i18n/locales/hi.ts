@@ -70,6 +70,7 @@ export const hi: TranslationSchema = {
     heroTitle: 'आपका स्वास्थ्य सर्वोत्तम देखभाल का हक़दार है',
     heroSubtitle: 'हैदराबाद में उसी दिन डॉक्टर विज़िट और घर पर लैब टेस्ट।',
     heroCta: 'विज़िट बुक करें',
+    exitPrompt: 'बाहर जाने के लिए फिर से बैक दबाएं',
     wellnessHeading: 'परिवार कल्याण',
     stealDealTitle: 'खास ऑफर',
     stealDealSubtitle: '40% की बचत',

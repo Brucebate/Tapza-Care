@@ -68,6 +68,7 @@ export const en = {
     heroTitle: 'Your health deserves the best care',
     heroSubtitle: 'Same-day doctor visits & home lab tests across Hyderabad.',
     heroCta: 'Book a visit',
+    exitPrompt: 'Tap back again to exit',
     wellnessHeading: 'Family Wellness',
     stealDealTitle: 'Steal Deals',
     stealDealSubtitle: 'Save 40%',
@@ -381,6 +382,7 @@ export type TranslationSchema = {
     heroTitle: string;
     heroSubtitle: string;
     heroCta: string;
+    exitPrompt: string;
     wellnessHeading: string;
     stealDealTitle: string;
     stealDealSubtitle: string;

@@ -9,6 +9,7 @@ export const Motion = {
     sheetExpand: 280,
     sectionReveal: 320,
     skeletonPulse: 750,
+    exitPromptWindow: 2200,
   },
   delay: {
     none: 0,

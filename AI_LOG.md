@@ -256,5 +256,22 @@ This log tracks the prompts and architectural decisions that shaped **Tapza Care
   - **Custom `react-native-svg` vector components over large festive PNGs:** Keeps APK/IPA size small, renders sharp at any DPI, and pulls colors straight from `IconPalette`.
 - **Verified:** Ran `npx tsc --noEmit`, `npm run lint`, and `npm test` after the final code edit — all passed (0 TypeScript errors, 0 ESLint errors or warnings, 6/6 Jest suites and 25/25 tests passing). Native Android/iOS builds were not run.
 
+---
+
+---
+
+## 17. Double-Back Swipe Exit Snackbar on Home Screen
+
+- **Prompt / Intent:** Show a floating snackbar (`"Tap back again to exit"`) when the user swipes/presses back from the Home screen, and exit only on a second back gesture within the confirmation window.
+- **Outcome:**
+  - Added `Motion.duration.exitPromptWindow` (`2200` ms) to `src/theme/motion.ts` and `home.exitPrompt` copy in `en.ts` & `hi.ts`.
+  - Created `src/features/home/hooks/useDoubleBackExit.ts` wrapping `BackHandler.addEventListener('hardwareBackPress', ...)` while `HomeScreen` is focused, intercepting the first back press to display the snackbar and invoking `BackHandler.exitApp()` on a second back press inside the 2.2s window.
+  - Added the Reanimated floating pill snackbar (`testID="home-exit-snackbar"`) above the floating bottom tab bar in `HomeScreen.tsx` & `HomeScreen.styles.ts`, styled with `themeColors.primaryDark` / `themeColors.secondary` so it matches both Normal Day and Diwali Festival themes.
+  - Added an automated test in `__tests__/mockBackend.test.tsx` verifying first-press interception + snackbar display, 2.2s auto-dismiss, and second-press exit.
+- **Rejected / Corrected:**
+  - **Focused-only `BackHandler` listener inside `HomeScreen` (`useIsFocused`):** Avoids hijacking back navigation on inner tabs or stack screens (`Doctors`, `PrescriptionDetail`).
+- **Verified:** Ran `npx tsc --noEmit`, `npm run lint`, and `npm test` after the final code edit — all passed (0 TypeScript errors, 0 ESLint errors or warnings, 6/6 Jest suites and 26/26 tests passing). Native Android/iOS builds were not run.
+
+
 
 

@@ -4,7 +4,13 @@ import {
   normalizeVertical,
   responsiveText,
 } from '../../../shared/utils/responsive';
-import { Colors, Radii, Spacing, Typography } from '../../../theme';
+import {
+  Colors,
+  Radii,
+  Shadows,
+  Spacing,
+  Typography,
+} from '../../../theme';
 
 export const styles = StyleSheet.create({
   container: {
@@ -50,6 +56,23 @@ export const styles = StyleSheet.create({
   configRetryText: {
     ...responsiveText(Typography.label),
     color: Colors.primaryDark,
+  },
+  exitSnackbar: {
+    position: 'absolute',
+    alignSelf: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: normalize(Spacing.sm),
+    backgroundColor: Colors.primaryDark,
+    borderRadius: Radii.full,
+    paddingHorizontal: normalize(Spacing.lg),
+    paddingVertical: normalizeVertical(Spacing.sm),
+    zIndex: 30,
+    ...Shadows.card,
+  },
+  exitSnackbarText: {
+    ...responsiveText(Typography.buttonSm),
+    color: Colors.onPrimary,
   },
   pressed: {
     opacity: 0.78,
