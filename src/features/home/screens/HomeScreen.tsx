@@ -17,13 +17,14 @@ import {
   setPromoApplied,
 } from '../../../shared/storage/careData';
 import { getPatientName } from '../../../shared/storage/mmkv';
+import type { LayoutSectionConfig } from '../../../shared/types/api';
 import type { MainTabParamList } from '../../../shared/types/navigation';
 import {
   normalize,
   normalizeVertical,
   useResponsive,
 } from '../../../shared/utils/responsive';
-import { Colors, Spacing } from '../../../theme';
+import { Colors, Spacing, useAppTheme } from '../../../theme';
 import { type DoctorProfile, DOCTORS } from '../../doctors';
 import { fetchDoctors } from '../../doctors/services/doctorsApi';
 import { AvailableDoctorsSection } from '../components/AvailableDoctorsSection';
@@ -32,6 +33,7 @@ import {
   type ServiceSelectionPayload,
 } from '../components/CategoryServicesSection';
 import { FamilyWellnessSection } from '../components/FamilyWellnessSection';
+import { FestivalBanner } from '../components/FestivalBanner';
 import {
   type HealthcareCategoryId,
   HomeCategoriesStrip,
@@ -49,6 +51,7 @@ import {
 } from '../components/QuickActionsSection';
 import { QuickBookingSheet } from '../components/QuickBookingSheet';
 import { RemindersSheet } from '../components/RemindersSheet';
+import { SectionBand } from '../components/SectionBand';
 import { SeniorCarePromo } from '../components/SeniorCarePromo';
 import { StickySearchHeader } from '../components/StickySearchHeader';
 import {
@@ -56,7 +59,6 @@ import {
   fetchHomeConfig,
   getCachedHomeConfig,
   type HomeConfig,
-  type HomeSectionId,
 } from '../services/configService';
 import { styles } from './HomeScreen.styles';
 
@@ -71,6 +73,7 @@ const SCROLL_THROTTLE_MS = 16;
  */
 export function HomeScreen({ navigation }: Props) {
   const { t } = useTranslation();
+  const { themeColors, applyHomeConfig } = useAppTheme();
   const safeAreaInsets = useSafeAreaInsets();
   const isFocused = useIsFocused();
   const { screenHeight } = useResponsive();
@@ -124,6 +127,7 @@ export function HomeScreen({ navigation }: Props) {
         return;
       }
       setHomeConfig(fresh);
+      applyHomeConfig(fresh);
       setConfigFailed(false);
       setConfigLoading(false);
     } catch {
@@ -134,7 +138,7 @@ export function HomeScreen({ navigation }: Props) {
       setConfigFailed(true);
       setConfigLoading(false);
     }
-  }, []);
+  }, [applyHomeConfig]);
 
   const loadDoctors = useCallback(async () => {
     setDoctorsLoading(true);
@@ -236,11 +240,11 @@ export function HomeScreen({ navigation }: Props) {
 
   const activeConfig = homeConfig ?? DEFAULT_HOME_CONFIG;
 
-  const renderSection = (sectionId: HomeSectionId) => {
-    switch (sectionId) {
-      case 'wellness':
+  const renderSection = (section: LayoutSectionConfig) => {
+    switch (section.type) {
+      case 'wellness_bento':
         return (
-          <View key={sectionId}>
+          <View key={section.id}>
             <ViewportReveal scrollY={scrollY} viewportHeight={viewportHeight}>
               <FamilyWellnessSection
                 onPressDoctorVisit={handleSeeAllDoctors}
@@ -278,94 +282,95 @@ export function HomeScreen({ navigation }: Props) {
             ) : null}
           </View>
         );
+      case 'festival_banner':
+        return activeConfig.theme.festival ? (
+          <SectionBand key={section.id} background={section.background}>
+            <ViewportReveal scrollY={scrollY} viewportHeight={viewportHeight}>
+              <FestivalBanner festival={activeConfig.theme.festival} />
+            </ViewportReveal>
+          </SectionBand>
+        ) : null;
       case 'categories':
         return (
-          <ViewportReveal
-            key={sectionId}
-            scrollY={scrollY}
-            viewportHeight={viewportHeight}
-          >
-            <HomeCategoriesStrip
-              selectedCategory={selectedCategory}
-              onSelectCategory={setSelectedCategory}
-            />
-          </ViewportReveal>
+          <SectionBand key={section.id} background={section.background}>
+            <ViewportReveal scrollY={scrollY} viewportHeight={viewportHeight}>
+              <HomeCategoriesStrip
+                selectedCategory={selectedCategory}
+                onSelectCategory={setSelectedCategory}
+              />
+            </ViewportReveal>
+          </SectionBand>
         );
-      case 'services':
+      case 'service_spotlight':
         return (
-          <ViewportReveal
-            key={sectionId}
-            scrollY={scrollY}
-            viewportHeight={viewportHeight}
-          >
-            <CategoryServicesSection
-              selectedCategory={selectedCategory}
-              promoApplied={promoApplied}
-              onBookService={service => openBookingSheet(service)}
-              onOpenPrescriptions={() => navigation.navigate('Prescriptions')}
-            />
-          </ViewportReveal>
+          <SectionBand key={section.id} background={section.background}>
+            <ViewportReveal scrollY={scrollY} viewportHeight={viewportHeight}>
+              <CategoryServicesSection
+                selectedCategory={selectedCategory}
+                promoApplied={promoApplied}
+                onBookService={service => openBookingSheet(service)}
+                onOpenPrescriptions={() => navigation.navigate('Prescriptions')}
+              />
+            </ViewportReveal>
+          </SectionBand>
         );
-      case 'promo':
+      case 'promo_banner':
         return (
-          <ViewportReveal
-            key={sectionId}
-            scrollY={scrollY}
-            viewportHeight={viewportHeight}
-          >
-            <SeniorCarePromo onPressExplore={() => openBookingSheet(null)} />
-          </ViewportReveal>
+          <SectionBand key={section.id} background={section.background}>
+            <ViewportReveal scrollY={scrollY} viewportHeight={viewportHeight}>
+              <SeniorCarePromo onPressExplore={() => openBookingSheet(null)} />
+            </ViewportReveal>
+          </SectionBand>
         );
-      case 'offer':
+      case 'bank_offers':
         return (
-          <ViewportReveal
-            key={sectionId}
-            scrollY={scrollY}
-            viewportHeight={viewportHeight}
-          >
-            <OfferStripBanner
-              applied={promoApplied}
-              onToggleApply={handleToggleOffer}
-            />
-          </ViewportReveal>
+          <SectionBand key={section.id} background={section.background}>
+            <ViewportReveal scrollY={scrollY} viewportHeight={viewportHeight}>
+              <OfferStripBanner
+                applied={promoApplied}
+                onToggleApply={handleToggleOffer}
+              />
+            </ViewportReveal>
+          </SectionBand>
         );
-      case 'quickActions':
+      case 'quick_actions':
         return (
-          <ViewportReveal
-            key={sectionId}
-            scrollY={scrollY}
-            viewportHeight={viewportHeight}
-          >
-            <QuickActionsSection onPressAction={handleQuickAction} />
-          </ViewportReveal>
+          <SectionBand key={section.id} background={section.background}>
+            <ViewportReveal scrollY={scrollY} viewportHeight={viewportHeight}>
+              <QuickActionsSection onPressAction={handleQuickAction} />
+            </ViewportReveal>
+          </SectionBand>
         );
-      case 'doctors':
+      case 'doctors_carousel':
         return (
-          <ViewportReveal
-            key={sectionId}
-            scrollY={scrollY}
-            viewportHeight={viewportHeight}
-          >
-            <AvailableDoctorsSection
-              doctors={doctors}
-              loading={doctorsLoading}
-              error={doctorsError}
-              searchQuery={searchQuery}
-              onPressSeeAll={handleSeeAllDoctors}
-              onPressBookDoctor={doctor => openBookingSheet(doctor)}
-              onRetryDoctors={loadDoctors}
-            />
-          </ViewportReveal>
+          <SectionBand key={section.id} background={section.background}>
+            <ViewportReveal scrollY={scrollY} viewportHeight={viewportHeight}>
+              <AvailableDoctorsSection
+                doctors={doctors}
+                loading={doctorsLoading}
+                error={doctorsError}
+                searchQuery={searchQuery}
+                onPressSeeAll={handleSeeAllDoctors}
+                onPressBookDoctor={doctor => openBookingSheet(doctor)}
+                onRetryDoctors={loadDoctors}
+              />
+            </ViewportReveal>
+          </SectionBand>
         );
+      default:
+        // Unknown remote section types are skipped cleanly without crashing.
+        return null;
     }
   };
 
   return (
-    <View style={styles.container}>
+    <View
+      style={[styles.container, { backgroundColor: themeColors.background }]}
+    >
       {isFocused ? <StatusBar barStyle="light-content" /> : null}
 
       <Animated.ScrollView
-        style={styles.container}
+        style={[styles.container, { backgroundColor: themeColors.background }]}
         contentContainerStyle={{
           paddingBottom: safeAreaInsets.bottom + normalizeVertical(104),
         }}
@@ -386,7 +391,7 @@ export function HomeScreen({ navigation }: Props) {
           scrollY={scrollY}
         />
 
-        {activeConfig.sectionsOrder.map(renderSection)}
+        {activeConfig.sections.map(renderSection)}
       </Animated.ScrollView>
 
       <StickySearchHeader

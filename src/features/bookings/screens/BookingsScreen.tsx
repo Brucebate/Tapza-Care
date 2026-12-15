@@ -21,6 +21,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PrimaryButton } from '../../../shared/components/PrimaryButton';
 import { SkeletonBox } from '../../../shared/components/SkeletonBox';
+import { releaseServerSlot } from '../../../shared/services/mockBackend';
 import { getSimulatedDelayMs } from '../../../shared/services/mockNetworkConfig';
 import {
   type CareBooking,
@@ -82,6 +83,10 @@ export function BookingsScreen({ navigation }: Props) {
   };
 
   const handleConfirmCancel = (booking: CareBooking) => {
+    const serverSlotId =
+      booking.slotId ??
+      `${booking.doctorId ?? 'service'}_${booking.dateISO ?? ''}_${booking.slot}`;
+    releaseServerSlot(booking.doctorId ?? 'service', serverSlotId);
     removeBooking(booking.id);
     setPendingCancelBooking(null);
     setRefundSnackbarAmount(booking.finalFee);

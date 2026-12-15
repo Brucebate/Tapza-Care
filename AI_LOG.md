@@ -224,5 +224,21 @@ This log tracks the prompts and architectural decisions that shaped **Tapza Care
 
 ---
 
+---
+
+## 15. Canonical Mock Backend Contract & Server-Driven LayoutConfig
+
+- **Prompt / Intent:** Align the mock backend and client architecture to the canonical REST endpoint contract (`GET /config`, `GET /doctors`, `GET /slots?doctorId=&date=YYYY-MM-DD`, `POST /bookings` returning `201` / `409` if slot taken, `GET /prescriptions`) and canonical shapes (`LayoutConfig`, `Doctor`, `Slot`, `Prescription`) with Hyderabad clinic & ₹ content, festival theme support, section band backgrounds (`color`, `gradient`, `image`), and safe skipping of unrecognized `section.type` values.
+- **Outcome:**
+  - Added canonical API interfaces & `MockHttpError` in `src/shared/types/api.ts`, realistic Indian clinical data (`MOCK_DOCTORS`, `MOCK_PRESCRIPTIONS`, `NORMAL_LAYOUT_CONFIG`, `FESTIVAL_LAYOUT_CONFIG`) in `src/shared/services/mockData.ts`, and unified `mockRequest(method, url, body?)` router in `src/shared/services/mockBackend.ts` with MMKV-backed slot reservations (`201` on book, `409 SLOT_ALREADY_TAKEN` on duplicate `{ doctorId, slotId }`, released via `releaseServerSlot` on cancel).
+  - Created `src/theme/ThemeContext.tsx` (`ThemeProvider`, `useAppTheme`) wrapping `RootNavigator` in `App.tsx`, and upgraded `configService.ts` (`GET /config` cached in MMKV), `FloatingTabBar.tsx` (tab order, labels, icons & active theme colors from `LayoutConfig.tabs`), `SectionBand.tsx` + `FestivalBanner.tsx` + `HomeScreen.tsx` (rendering `color`/`gradient`/`image` bands and safely skipping unknown `experimental_telemetry_widget` sections).
+  - Wired `doctorsApi.ts` (`GET /doctors`), `bookingApi.ts` (`GET /slots` + `POST /bookings` `201`/`409`), `QuickBookingSheet.tsx` (`409` slot-conflict prompt + "Pick another slot"), `BookingsScreen.tsx` (`releaseServerSlot` on cancel), `prescriptionsApi.ts` + `PrescriptionsScreen.tsx` (`GET /prescriptions` merged while preserving local `takenToday` adherence), and added a **Festival theme (/config)** toggle in `ProfileScreen.tsx`.
+  - Added `__tests__/mockBackend.test.tsx` covering all 5 endpoints, `409` slot conflicts, `FestivalBanner`, unknown section skipping, and prescription dose preservation.
+- **Rejected / Corrected:**
+  - **Mapped canonical server `LayoutConfig`, `Doctor`, `Slot`, and `Prescription` types to localized UI view models (`DoctorProfile`, `SavedPrescription`, `HomeConfig`) at the API boundary:** Satisfies exact REST shapes without dropping EN/HI bilingual labels, bundled avatars, or MMKV daily dose tracking.
+- **Verified:** Ran `npx tsc --noEmit`, `npm run lint`, and `npm test` after the final code edit — all passed (0 TypeScript errors, 0 ESLint errors, 6/6 Jest suites and 23/23 tests passing). Native Android/iOS builds were not run.
+
+---
+
 <!-- Add new sections below as you build navigation, storage, screens, and features. -->
 

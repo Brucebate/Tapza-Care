@@ -165,6 +165,7 @@ export function QuickBookingSheet({
   const [slotStatus, setSlotStatus] = useState<SlotLoadStatus>('loading');
   const [slots, setSlots] = useState<SlotOption[]>([]);
   const [selectedSlot, setSelectedSlot] = useState<string | null>(null);
+  const [selectedSlotId, setSelectedSlotId] = useState<string | null>(null);
   const [confirmedBooking, setConfirmedBooking] =
     useState<CareBooking | null>(null);
   const [retryingSync, setRetryingSync] = useState(false);
@@ -225,6 +226,7 @@ export function QuickBookingSheet({
       const requestId = ++latestRequestId.current;
       setSlotStatus('loading');
       setSelectedSlot(null);
+      setSelectedSlotId(null);
 
       try {
         const available = await fetchAvailableSlots({
@@ -240,9 +242,11 @@ export function QuickBookingSheet({
         if (available.length === 0) {
           setSlotStatus('empty');
           setSelectedSlot(null);
+          setSelectedSlotId(null);
         } else {
           setSlotStatus('loaded');
           setSelectedSlot(available[0].label);
+          setSelectedSlotId(available[0].serverSlotId);
         }
       } catch {
         if (requestId !== latestRequestId.current) {
@@ -413,6 +417,7 @@ export function QuickBookingSheet({
 
     const { optimisticBooking } = submitBookingOptimistic({
       doctorId: selectedService.doctorId,
+      slotId: selectedSlotId ?? undefined,
       title: selectedService.title,
       subtitle: selectedService.subtitle,
       category: selectedService.category,
@@ -428,6 +433,16 @@ export function QuickBookingSheet({
     confirmedBookingIdRef.current = optimisticBooking.id;
     setConfirmedBooking(optimisticBooking);
     setPhase('success');
+  };
+
+  const handlePickAnotherSlot = () => {
+    setPhase('select');
+    setConfirmedBooking(null);
+    confirmedBookingIdRef.current = null;
+    buzzedBookingIdRef.current = null;
+    if (activeDate) {
+      loadSlots(selectedService.doctorId, selectedService.title, activeDate);
+    }
   };
 
   const handleRetrySync = async () => {
@@ -559,7 +574,10 @@ export function QuickBookingSheet({
               key={slot.id}
               testID={`booking-slot-${slot.id}`}
               accessibilityRole="button"
-              onPress={() => setSelectedSlot(slot.label)}
+              onPress={() => {
+                setSelectedSlot(slot.label);
+                setSelectedSlotId(slot.serverSlotId);
+              }}
               style={[styles.pill, isActive && styles.pillActive]}
             >
               <Text
@@ -580,6 +598,8 @@ export function QuickBookingSheet({
     }
 
     if (confirmedBooking.status === 'sync_failed') {
+      const isSlotConflict =
+        confirmedBooking.syncError === 'SLOT_ALREADY_TAKEN';
       return (
         <View testID="booking-sync-failed" style={styles.syncFailedCard}>
           <LottieView
@@ -589,22 +609,40 @@ export function QuickBookingSheet({
             style={styles.lottieSmall}
           />
           <Text style={styles.syncFailedText}>
-            {t('home.sheets.syncFailed')}
+            {isSlotConflict
+              ? t('home.sheets.slotTakenError')
+              : t('home.sheets.syncFailed')}
           </Text>
-          <Pressable
-            testID="booking-retry-sync-btn"
-            accessibilityRole="button"
-            disabled={retryingSync}
-            onPress={handleRetrySync}
-            style={({ pressed }) => [
-              styles.errorRetryBtn,
-              pressed && styles.pressed,
-            ]}
-          >
-            <Text style={styles.errorRetryBtnText}>
-              {t('home.sheets.retrySyncCta')}
-            </Text>
-          </Pressable>
+          {isSlotConflict ? (
+            <Pressable
+              testID="booking-pick-another-slot-btn"
+              accessibilityRole="button"
+              onPress={handlePickAnotherSlot}
+              style={({ pressed }) => [
+                styles.errorRetryBtn,
+                pressed && styles.pressed,
+              ]}
+            >
+              <Text style={styles.errorRetryBtnText}>
+                {t('home.sheets.pickAnotherSlotCta')}
+              </Text>
+            </Pressable>
+          ) : (
+            <Pressable
+              testID="booking-retry-sync-btn"
+              accessibilityRole="button"
+              disabled={retryingSync}
+              onPress={handleRetrySync}
+              style={({ pressed }) => [
+                styles.errorRetryBtn,
+                pressed && styles.pressed,
+              ]}
+            >
+              <Text style={styles.errorRetryBtnText}>
+                {t('home.sheets.retrySyncCta')}
+              </Text>
+            </Pressable>
+          )}
         </View>
       );
     }

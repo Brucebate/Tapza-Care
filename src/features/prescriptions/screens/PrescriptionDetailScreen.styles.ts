@@ -114,8 +114,6 @@ export const styles = StyleSheet.create({
   doseCard: {
     minHeight: Math.max(44, normalizeVertical(64)),
     backgroundColor: Colors.surface,
-    borderWidth: 1,
-    borderColor: Colors.border,
     borderRadius: normalize(Radii.md),
     padding: normalize(Spacing.md),
     flexDirection: 'row',

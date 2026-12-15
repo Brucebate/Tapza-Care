@@ -1,5 +1,9 @@
 import {
-  getSimulatedDelayMs,
+  clearServerReservedSlots,
+  DOCTOR_SLOT_BLUEPRINTS,
+  mockRequest,
+} from '../../../shared/services/mockBackend';
+import {
   shouldSimulateFailure,
   simulateNetworkDelay,
 } from '../../../shared/services/mockNetworkConfig';
@@ -7,9 +11,15 @@ import {
   addOptimisticBooking,
   type BookingCategory,
   type CareBooking,
+  getBookings,
   isSlotBooked,
   updateBookingStatus,
 } from '../../../shared/storage/careData';
+import {
+  MockHttpError,
+  type ServerBooking,
+  type Slot,
+} from '../../../shared/types/api';
 import type { AppLanguage } from '../../../shared/types/navigation';
 
 export interface BookingDateOption {
@@ -23,12 +33,15 @@ export interface BookingDateOption {
 
 export interface SlotOption {
   id: string;
+  serverSlotId: string;
   label: string;
   period: 'morning' | 'afternoon' | 'evening';
+  available: boolean;
 }
 
 export interface OptimisticConfirmPayload {
   doctorId?: string;
+  slotId?: string;
   title: string;
   subtitle: string;
   category: BookingCategory;
@@ -73,209 +86,83 @@ const MONTHS_HI = [
 ] as const;
 
 const EMPTY_DAY_OFFSET = 3;
-const TRANSIENT_ERROR_DAY_OFFSET = 5;
 
-const MORNING_SLOTS = ['09:30 AM', '10:30 AM', '11:45 AM'] as const;
-const AFTERNOON_SLOTS = ['02:15 PM', '03:45 PM'] as const;
-const EVENING_SLOTS = ['05:30 PM', '07:00 PM'] as const;
-
-interface DoctorScheduleConfig {
-  offDays: readonly number[];
-  slots: readonly string[];
-  altSlots?: readonly string[];
-}
-
-const DOCTOR_SCHEDULES: Record<string, DoctorScheduleConfig> = {
-  ananya: {
-    offDays: [3],
-    slots: ['09:30 AM', '10:30 AM', '11:45 AM', '02:15 PM'],
-    altSlots: ['10:00 AM', '11:30 AM', '03:00 PM'],
-  },
-  rahul: {
-    offDays: [2],
-    slots: ['04:00 PM', '05:15 PM', '06:30 PM', '07:30 PM'],
-    altSlots: ['03:30 PM', '05:00 PM', '06:45 PM'],
-  },
-  meera: {
-    offDays: [4],
-    slots: ['11:15 AM', '12:30 PM', '04:30 PM', '06:00 PM'],
-    altSlots: ['10:45 AM', '12:00 PM', '05:00 PM'],
-  },
-  vikram: {
-    offDays: [3],
-    slots: ['05:30 PM', '06:30 PM', '07:15 PM', '08:00 PM'],
-    altSlots: ['05:00 PM', '06:15 PM', '07:30 PM'],
-  },
-  priya: {
-    offDays: [1],
-    slots: ['12:00 PM', '01:30 PM', '03:30 PM', '05:00 PM'],
-    altSlots: ['11:30 AM', '02:00 PM', '04:15 PM'],
-  },
-  karthik: {
-    offDays: [2],
-    slots: ['06:15 PM', '07:00 PM', '07:45 PM', '08:30 PM'],
-    altSlots: ['05:45 PM', '06:45 PM', '08:00 PM'],
-  },
-  sunita: {
-    offDays: [0, 4],
-    slots: ['09:30 AM', '11:00 AM', '01:00 PM', '04:00 PM'],
-    altSlots: ['10:00 AM', '12:15 PM', '03:30 PM'],
-  },
-  arvind: {
-    offDays: [3],
-    slots: ['03:00 PM', '04:15 PM', '05:45 PM', '07:00 PM'],
-    altSlots: ['02:30 PM', '04:00 PM', '06:00 PM'],
-  },
-  sneha: {
-    offDays: [0, 3],
-    slots: ['10:00 AM', '11:30 AM', '02:45 PM', '04:30 PM'],
-    altSlots: ['10:30 AM', '12:30 PM', '03:30 PM'],
-  },
-  kavita: {
-    offDays: [0, 2],
-    slots: ['11:30 AM', '01:00 PM', '04:45 PM', '06:15 PM'],
-    altSlots: ['11:00 AM', '02:15 PM', '05:30 PM'],
-  },
-};
-
-const failedOnceKeys = new Set<string>();
-
-function getPeriodFromLabel(label: string): SlotOption['period'] {
-  if (label.includes('AM')) {
+function getPeriodFromLabel(
+  label: string,
+): 'morning' | 'afternoon' | 'evening' {
+  if (label.endsWith('AM')) {
     return 'morning';
   }
-  const hour = Number(label.split(':')[0]);
+  const hour = Number(label.split(':')[0] ?? 0);
   if (hour === 12 || hour < 5) {
     return 'afternoon';
   }
   return 'evening';
 }
 
-export function isDateAvailableForTarget(
-  doctorId: string | undefined,
-  offsetDays: number,
-): boolean {
-  if (doctorId && DOCTOR_SCHEDULES[doctorId]) {
-    return !DOCTOR_SCHEDULES[doctorId].offDays.includes(offsetDays);
-  }
-  return offsetDays !== EMPTY_DAY_OFFSET;
-}
-
-function toDateISO(date: Date): string {
+function toISODate(date: Date): string {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
 }
 
-export function getUpcomingBookingDates(
-  lang: AppLanguage,
-  count = 7,
-  baseDate: Date = new Date(),
-  doctorId?: string,
-): BookingDateOption[] {
-  const dates: BookingDateOption[] = [];
-
-  for (let offset = 0; offset < count; offset += 1) {
-    const d = new Date(baseDate);
-    d.setDate(baseDate.getDate() + offset);
-
-    const iso = toDateISO(d);
-    const dayIndex = d.getDay();
-    const dayOfMonth = String(d.getDate());
-    const monthLabel =
-      lang === 'hi' ? MONTHS_HI[d.getMonth()] : MONTHS_EN[d.getMonth()];
-    const weekday =
-      lang === 'hi' ? WEEKDAYS_HI[dayIndex] : WEEKDAYS_EN[dayIndex];
-
-    let dayShort: string = weekday;
-    if (offset === 0) {
-      dayShort = lang === 'hi' ? 'आज' : 'Today';
-    } else if (offset === 1) {
-      dayShort = lang === 'hi' ? 'कल' : 'Tmrw';
-    }
-
-    const fullPrefix =
-      offset === 0
-        ? lang === 'hi'
-          ? 'आज'
-          : 'Today'
-        : offset === 1
-          ? lang === 'hi'
-            ? 'कल'
-            : 'Tomorrow'
-          : weekday;
-
-    dates.push({
-      iso,
-      dayShort,
-      dateNum: dayOfMonth,
-      fullLabel: `${fullPrefix}, ${dayOfMonth} ${monthLabel}`,
-      offsetDays: offset,
-      hasAvailability: isDateAvailableForTarget(doctorId, offset),
-    });
-  }
-
-  return dates;
-}
-
-function buildSlotsForDate(
+export function isDateAvailableForTarget(
   doctorId: string | undefined,
-  serviceTitle: string,
-  dateISO: string,
   offsetDays: number,
-): SlotOption[] {
-  if (doctorId && DOCTOR_SCHEDULES[doctorId]) {
-    const schedule = DOCTOR_SCHEDULES[doctorId];
-    if (schedule.offDays.includes(offsetDays)) {
-      return [];
-    }
-    const labels =
-      offsetDays % 2 === 1 && schedule.altSlots
-        ? schedule.altSlots
-        : schedule.slots;
-    return labels
-      .map(label => ({
-        id: `${doctorId}-${label}`,
-        label,
-        period: getPeriodFromLabel(label),
-      }))
-      .filter(slot => !isSlotBooked(serviceTitle, dateISO, slot.label));
+): boolean {
+  if (doctorId && DOCTOR_SLOT_BLUEPRINTS[doctorId]) {
+    return !DOCTOR_SLOT_BLUEPRINTS[doctorId].offDays.includes(offsetDays);
   }
-
-  if (offsetDays === EMPTY_DAY_OFFSET) {
-    return [];
-  }
-
-  const allSlots: SlotOption[] = [
-    ...MORNING_SLOTS.map(label => ({
-      id: `m-${label}`,
-      label,
-      period: 'morning' as const,
-    })),
-    ...AFTERNOON_SLOTS.map(label => ({
-      id: `a-${label}`,
-      label,
-      period: 'afternoon' as const,
-    })),
-    ...EVENING_SLOTS.map(label => ({
-      id: `e-${label}`,
-      label,
-      period: 'evening' as const,
-    })),
-  ];
-
-  const subset = offsetDays % 2 === 1 ? allSlots.slice(1, 6) : allSlots;
-
-  return subset.filter(
-    slot => !isSlotBooked(serviceTitle, dateISO, slot.label),
-  );
+  return offsetDays !== EMPTY_DAY_OFFSET;
 }
 
 /**
- * Simulates fetching open appointment slots for a given service/doctor and date.
- * Respects per-doctor schedules & off-days; day +5 simulates a recoverable error
- * on first load so loading, empty, and error states are directly reachable.
+ * Generates the next `count` bookable days with localized labels + per-doctor availability flags.
+ */
+export function getUpcomingBookingDates(
+  language: AppLanguage,
+  count = 7,
+  baseDate = new Date(),
+  doctorId?: string,
+): BookingDateOption[] {
+  const weekdays = language === 'hi' ? WEEKDAYS_HI : WEEKDAYS_EN;
+  const months = language === 'hi' ? MONTHS_HI : MONTHS_EN;
+  const result: BookingDateOption[] = [];
+
+  for (let i = 0; i < count; i += 1) {
+    const next = new Date(
+      baseDate.getFullYear(),
+      baseDate.getMonth(),
+      baseDate.getDate() + i,
+    );
+    const dayShort =
+      i === 0
+        ? language === 'hi'
+          ? 'आज'
+          : 'Today'
+        : i === 1
+          ? language === 'hi'
+            ? 'कल'
+            : 'Tomorrow'
+          : weekdays[next.getDay()];
+
+    const dateNum = `${next.getDate()} ${months[next.getMonth()]}`;
+    result.push({
+      iso: toISODate(next),
+      dayShort,
+      dateNum,
+      fullLabel: `${dayShort}, ${dateNum}`,
+      offsetDays: i,
+      hasAvailability: isDateAvailableForTarget(doctorId, i),
+    });
+  }
+
+  return result;
+}
+
+/**
+ * Fetches `GET /slots?doctorId=&date=YYYY-MM-DD` from the canonical mock backend.
  */
 export async function fetchAvailableSlots(params: {
   doctorId?: string;
@@ -284,41 +171,56 @@ export async function fetchAvailableSlots(params: {
   offsetDays: number;
   forceError?: boolean;
 }): Promise<SlotOption[]> {
-  await simulateNetworkDelay('slots');
-
-  const requestKey = `${params.doctorId ?? params.serviceTitle}::${params.dateISO}`;
-  if (params.forceError || shouldSimulateFailure()) {
+  if (params.forceError) {
+    await simulateNetworkDelay('slots');
     throw new Error('SLOT_FETCH_ERROR');
   }
 
-  if (
-    params.offsetDays === TRANSIENT_ERROR_DAY_OFFSET &&
-    !failedOnceKeys.has(requestKey)
-  ) {
-    failedOnceKeys.add(requestKey);
-    throw new Error('SLOT_FETCH_ERROR');
-  }
+  try {
+    const query = `doctorId=${encodeURIComponent(params.doctorId ?? '')}&date=${encodeURIComponent(params.dateISO)}`;
+    const response = await mockRequest<Slot[]>('GET', `/slots?${query}`);
+    const prefix = params.doctorId ?? 'service';
 
-  return buildSlotsForDate(
-    params.doctorId,
-    params.serviceTitle,
-    params.dateISO,
-    params.offsetDays,
-  );
+    return response.data
+      .map(slot => ({
+        id: `${prefix}-${slot.startsAt}`,
+        serverSlotId: slot.id,
+        label: slot.startsAt,
+        period: getPeriodFromLabel(slot.startsAt),
+        available:
+          slot.available &&
+          !isSlotBooked(params.serviceTitle, params.dateISO, slot.startsAt),
+      }))
+      .filter(slot => slot.available);
+  } catch (error) {
+    if (error instanceof MockHttpError) {
+      throw new Error(error.code);
+    }
+    throw error;
+  }
 }
 
 export function resetTransientSlotErrors(): void {
-  failedOnceKeys.clear();
+  clearServerReservedSlots();
 }
 
-function generateServerRef(): string {
-  const num = Math.floor(1000 + Math.random() * 9000);
-  return `TC-${num}`;
+function buildServerSlotId(payload: {
+  doctorId?: string;
+  slotId?: string;
+  dateISO?: string;
+  slot: string;
+}): string {
+  if (payload.slotId) {
+    return payload.slotId;
+  }
+  const doctorKey = payload.doctorId ?? 'service';
+  const dateKey = payload.dateISO ?? toISODate(new Date());
+  return `${doctorKey}_${dateKey}_${payload.slot}`;
 }
 
 /**
- * Inserts an optimistic booking immediately (`pending_sync`) and returns a
- * background reconciliation promise resolving to `'confirmed'` or `'sync_failed'`.
+ * Inserts an optimistic booking immediately (`pending_sync`) and reconciles via
+ * `POST /bookings { doctorId, slotId }` returning `201` confirmed or `409`/`500` `sync_failed`.
  */
 export function submitBookingOptimistic(
   payload: OptimisticConfirmPayload,
@@ -327,27 +229,44 @@ export function submitBookingOptimistic(
   optimisticBooking: CareBooking;
   reconcilePromise: Promise<CareBooking | undefined>;
 } {
-  const { booking } = addOptimisticBooking(payload);
+  const resolvedSlotId = buildServerSlotId(payload);
+  const { booking } = addOptimisticBooking({
+    ...payload,
+    slotId: resolvedSlotId,
+  });
 
-  const reconcilePromise = new Promise<CareBooking | undefined>(resolve => {
-    setTimeout(() => {
+  const reconcilePromise = (async (): Promise<CareBooking | undefined> => {
+    try {
       if (options?.simulateServerFailure || shouldSimulateFailure()) {
-        const updatedList = updateBookingStatus(booking.id, {
+        await simulateNetworkDelay('sync');
+        const failedList = updateBookingStatus(booking.id, {
           status: 'sync_failed',
           syncError: 'BOOKING_SYNC_FAILED',
         });
-        resolve(updatedList.find(item => item.id === booking.id));
-        return;
+        return failedList.find(item => item.id === booking.id);
       }
+
+      const response = await mockRequest<ServerBooking>('POST', '/bookings', {
+        doctorId: payload.doctorId ?? 'service',
+        slotId: resolvedSlotId,
+      });
 
       const updatedList = updateBookingStatus(booking.id, {
         status: 'confirmed',
-        serverRef: generateServerRef(),
+        serverRef: response.data.serverRef,
         syncError: undefined,
       });
-      resolve(updatedList.find(item => item.id === booking.id));
-    }, getSimulatedDelayMs('sync'));
-  });
+      return updatedList.find(item => item.id === booking.id);
+    } catch (error) {
+      const code =
+        error instanceof MockHttpError ? error.code : 'BOOKING_SYNC_FAILED';
+      const failedList = updateBookingStatus(booking.id, {
+        status: 'sync_failed',
+        syncError: code,
+      });
+      return failedList.find(item => item.id === booking.id);
+    }
+  })();
 
   return {
     optimisticBooking: booking,
@@ -356,31 +275,50 @@ export function submitBookingOptimistic(
 }
 
 /**
- * Retries mock server reconciliation for an existing failed optimistic booking.
+ * Retries `POST /bookings` reconciliation for an existing failed optimistic booking.
  */
 export async function retryBookingSync(
   bookingId: string,
   options?: { simulateServerFailure?: boolean },
 ): Promise<CareBooking | undefined> {
+  const existing = getBookings().find(item => item.id === bookingId);
+  if (!existing) {
+    return undefined;
+  }
+
   updateBookingStatus(bookingId, {
     status: 'pending_sync',
     syncError: undefined,
   });
 
-  await simulateNetworkDelay('sync');
+  try {
+    if (options?.simulateServerFailure || shouldSimulateFailure()) {
+      await simulateNetworkDelay('sync');
+      const failedList = updateBookingStatus(bookingId, {
+        status: 'sync_failed',
+        syncError: 'BOOKING_SYNC_FAILED',
+      });
+      return failedList.find(item => item.id === bookingId);
+    }
 
-  if (options?.simulateServerFailure || shouldSimulateFailure()) {
+    const response = await mockRequest<ServerBooking>('POST', '/bookings', {
+      doctorId: existing.doctorId ?? 'service',
+      slotId: buildServerSlotId(existing),
+    });
+
+    const confirmedList = updateBookingStatus(bookingId, {
+      status: 'confirmed',
+      serverRef: response.data.serverRef,
+      syncError: undefined,
+    });
+    return confirmedList.find(item => item.id === bookingId);
+  } catch (error) {
+    const code =
+      error instanceof MockHttpError ? error.code : 'BOOKING_SYNC_FAILED';
     const failedList = updateBookingStatus(bookingId, {
       status: 'sync_failed',
-      syncError: 'BOOKING_SYNC_FAILED',
+      syncError: code,
     });
     return failedList.find(item => item.id === bookingId);
   }
-
-  const confirmedList = updateBookingStatus(bookingId, {
-    status: 'confirmed',
-    serverRef: generateServerRef(),
-    syncError: undefined,
-  });
-  return confirmedList.find(item => item.id === bookingId);
 }

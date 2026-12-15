@@ -39,6 +39,7 @@ import {
   styles as sheetStyles,
 } from '../../home/components/HomeSheets.styles';
 import { styles } from './PrescriptionsScreen.styles';
+import { fetchPrescriptions } from '../services/prescriptionsApi';
 
 type Props = Partial<BottomTabScreenProps<MainTabParamList, 'Prescriptions'>>;
 
@@ -78,9 +79,23 @@ export function PrescriptionsScreen({ navigation }: Props) {
 
   useEffect(() => {
     setPrescriptions(getPrescriptions());
-    return subscribePrescriptions(next => {
+    let active = true;
+    fetchPrescriptions()
+      .then(synced => {
+        if (active) {
+          setPrescriptions(synced);
+        }
+      })
+      .catch(() => {
+        // Keep MMKV-cached prescriptions available if GET /prescriptions fails
+      });
+    const unsubscribe = subscribePrescriptions(next => {
       setPrescriptions(next);
     });
+    return () => {
+      active = false;
+      unsubscribe();
+    };
   }, []);
 
   useFocusEffect(

@@ -148,47 +148,58 @@ describe('Onboarding persistence, care flows, doctors, and i18n', () => {
   });
 
   test('renders OnboardingScreen, step components, DoctorsScreen, and all 4 tab screens', async () => {
+    jest.useFakeTimers();
     const navigation = createMockNavigation();
+    const trees: ReactTestRenderer.ReactTestRenderer[] = [];
 
     await ReactTestRenderer.act(async () => {
-      ReactTestRenderer.create(
-        <OnboardingScreen navigation={navigation} route={mockRoute} />,
-      );
-    });
-
-    await ReactTestRenderer.act(async () => {
-      ReactTestRenderer.create(<OnboardingWelcomeContent />);
-    });
-
-    await ReactTestRenderer.act(async () => {
-      ReactTestRenderer.create(
-        <OnboardingSetupContent
-          selectedLanguage="en"
-          onSelectLanguage={jest.fn()}
-          patientName="Asha Devi"
-          onChangeName={jest.fn()}
-          showError={false}
-          onSubmit={jest.fn()}
-        />,
+      trees.push(
+        ReactTestRenderer.create(
+          <OnboardingScreen navigation={navigation} route={mockRoute} />,
+        ),
+        ReactTestRenderer.create(<OnboardingWelcomeContent />),
+        ReactTestRenderer.create(
+          <OnboardingSetupContent
+            selectedLanguage="en"
+            onSelectLanguage={jest.fn()}
+            patientName="Asha Devi"
+            onChangeName={jest.fn()}
+            showError={false}
+            onSubmit={jest.fn()}
+          />,
+        ),
       );
     });
 
     saveOnboardingProfile({ patientName: 'Rajesh Sharma', language: 'en' });
 
     await ReactTestRenderer.act(async () => {
-      ReactTestRenderer.create(
-        <HomeScreen navigation={navigation} route={mockRoute} />,
-      );
-      ReactTestRenderer.create(
-        <DoctorsScreen navigation={navigation} route={mockRoute} />,
-      );
-      ReactTestRenderer.create(
-        <BookingsScreen navigation={navigation} route={mockRoute} />,
-      );
-      ReactTestRenderer.create(<PrescriptionsScreen />);
-      ReactTestRenderer.create(
-        <ProfileScreen navigation={navigation} route={mockRoute} />,
+      trees.push(
+        ReactTestRenderer.create(
+          <HomeScreen navigation={navigation} route={mockRoute} />,
+        ),
+        ReactTestRenderer.create(
+          <DoctorsScreen navigation={navigation} route={mockRoute} />,
+        ),
+        ReactTestRenderer.create(
+          <BookingsScreen navigation={navigation} route={mockRoute} />,
+        ),
+        ReactTestRenderer.create(<PrescriptionsScreen />),
+        ReactTestRenderer.create(
+          <ProfileScreen navigation={navigation} route={mockRoute} />,
+        ),
       );
     });
+
+    await ReactTestRenderer.act(async () => {
+      jest.runOnlyPendingTimers();
+    });
+
+    await ReactTestRenderer.act(async () => {
+      for (const tree of trees) {
+        tree.unmount();
+      }
+    });
+    jest.useRealTimers();
   });
 });

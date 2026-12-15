@@ -1,6 +1,7 @@
 /* eslint-env jest */
 
 require('react-native-gesture-handler/jestSetup');
+require('react-native-gesture-handler/jest-setup/disableRootViewCheck');
 
 jest.mock('react-native-safe-area-context', () => {
   const React = require('react');
@@ -73,6 +74,20 @@ jest.mock('react-native-reanimated', () => {
     },
     useSharedValue: initial => ({ value: initial }),
     useAnimatedStyle: updater => updater(),
+    useComposedEventHandler: () => () => {},
+    useHandler: () => ({
+      doDependenciesDiffer: false,
+      context: { lastUpdateEvent: undefined },
+    }),
+    useEvent: callback => callback || (() => {}),
+    setGestureState: jest.fn(),
+    isSharedValue: value =>
+      Boolean(value && typeof value === 'object' && 'value' in value),
+    NativeEventsManager: class MockNativeEventsManager {
+      attachEvents() {}
+      detachEvents() {}
+      updateEvents() {}
+    },
     useAnimatedReaction: (prepare, react) => {
       const value = prepare();
       react(value, undefined);

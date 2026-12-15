@@ -6,6 +6,7 @@ export interface MockNetworkConfig {
   latencyMode: LatencyMode;
   failFetch: boolean;
   emptyDoctors: boolean;
+  festivalMode: boolean;
 }
 
 type RequestKind = 'config' | 'list' | 'slots' | 'sync';
@@ -15,6 +16,7 @@ const Keys = {
   latencyMode: 'tapza.sim.latencyMode',
   failFetch: 'tapza.sim.failFetch',
   emptyDoctors: 'tapza.sim.emptyDoctors',
+  festivalMode: 'tapza.sim.festivalMode',
 } as const;
 
 const NORMAL_DELAYS_MS: Record<RequestKind, number> = {
@@ -43,6 +45,7 @@ export function getMockNetworkConfig(): MockNetworkConfig {
     latencyMode: rawLatency === 'slow' ? 'slow' : 'normal',
     failFetch: storage.getBoolean(Keys.failFetch) ?? false,
     emptyDoctors: storage.getBoolean(Keys.emptyDoctors) ?? false,
+    festivalMode: storage.getBoolean(Keys.festivalMode) ?? false,
   };
 }
 
@@ -67,10 +70,18 @@ export function setEmptyDoctors(emptyDoctors: boolean): MockNetworkConfig {
   return next;
 }
 
+export function setFestivalMode(festivalMode: boolean): MockNetworkConfig {
+  storage.set(Keys.festivalMode, festivalMode);
+  const next = getMockNetworkConfig();
+  notifyListeners(next);
+  return next;
+}
+
 export function resetMockNetworkConfig(): MockNetworkConfig {
   storage.remove(Keys.latencyMode);
   storage.remove(Keys.failFetch);
   storage.remove(Keys.emptyDoctors);
+  storage.remove(Keys.festivalMode);
   const next = getMockNetworkConfig();
   notifyListeners(next);
   return next;

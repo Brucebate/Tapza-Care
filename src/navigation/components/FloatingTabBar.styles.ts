@@ -30,8 +30,6 @@ export const styles = StyleSheet.create({
     left: BAR_PADDING,
     borderRadius: Radii.full,
     backgroundColor: Colors.surfaceMint,
-    borderWidth: 1,
-    borderColor: Colors.secondary,
   },
   tabItem: {
     flex: 1,

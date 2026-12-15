@@ -89,8 +89,6 @@ export const styles = StyleSheet.create({
   },
   rxCard: {
     backgroundColor: Colors.surface,
-    borderWidth: 1,
-    borderColor: Colors.border,
     borderRadius: normalize(Radii.md),
     padding: normalize(Spacing.lg),
     gap: normalizeVertical(Spacing.sm),

@@ -1,3 +1,4 @@
+import type { Prescription } from '../types/api';
 import { getPatientName, setPatientName, storage } from './mmkv';
 
 export type BookingCategory = 'consult' | 'labTests' | 'vaccine';
@@ -8,6 +9,7 @@ export type FamilyRelation = 'self' | 'parent' | 'spouse' | 'child';
 export interface CareBooking {
   id: string;
   doctorId?: string;
+  slotId?: string;
   title: string;
   subtitle: string;
   category: BookingCategory;
@@ -48,6 +50,7 @@ export interface PrescribedMedicine {
   id: string;
   name: string;
   dosage: string;
+  days?: number;
   doses: MedicineDose[];
 }
 
@@ -55,7 +58,9 @@ export interface SavedPrescription {
   id: string;
   title: string;
   doctorName: string;
+  clinicName?: string;
   specialty?: string;
+  issuedAt?: string;
   issuedDateLabel?: string;
   scheduleNote: string;
   medicines: PrescribedMedicine[];
@@ -629,4 +634,68 @@ export function getAllPrescriptionsAdherence(): {
     },
     { taken: 0, total: 0 },
   );
+}
+
+/**
+ * Merges `GET /prescriptions` payloads into MMKV storage while preserving any
+ * locally recorded dose-taken timestamps (`takenToday` / `takenAtLabel`) and
+ * user-added custom prescriptions.
+ */
+export function syncPrescriptionsFromServer(
+  serverList: readonly Prescription[],
+): SavedPrescription[] {
+  const existing = getPrescriptions();
+  const existingById = new Map(existing.map(rx => [rx.id, rx]));
+
+  const syncedServer: SavedPrescription[] = serverList.map(serverRx => {
+    const prevRx = existingById.get(serverRx.id);
+    const prevMedsById = new Map(
+      (prevRx?.medicines ?? []).map(med => [med.id, med]),
+    );
+
+    const medicines: PrescribedMedicine[] = serverRx.medicines.map(med => {
+      const prevMed = prevMedsById.get(med.id);
+      const prevDosesBySlot = new Map(
+        (prevMed?.doses ?? []).map(dose => [dose.slot, dose]),
+      );
+
+      return {
+        id: med.id,
+        name: med.name,
+        dosage: med.dose,
+        days: med.days,
+        doses: med.timing.map(slot => {
+          const prevDose = prevDosesBySlot.get(slot);
+          return {
+            slot,
+            instruction: prevDose?.instruction ?? med.dose,
+            takenToday: prevDose?.takenToday ?? false,
+            takenAtLabel: prevDose?.takenAtLabel,
+          };
+        }),
+      };
+    });
+
+    const formattedDate = serverRx.issuedAt.slice(0, 10);
+    return {
+      id: serverRx.id,
+      title: prevRx?.title ?? serverRx.clinicName.split(',')[0],
+      doctorName: serverRx.doctorName,
+      clinicName: serverRx.clinicName,
+      specialty: prevRx?.specialty,
+      issuedAt: serverRx.issuedAt,
+      issuedDateLabel: prevRx?.issuedDateLabel ?? formattedDate,
+      scheduleNote:
+        prevRx?.scheduleNote ?? `${medicines.length} medicines prescribed`,
+      medicines,
+    };
+  });
+
+  const serverIds = new Set(serverList.map(rx => rx.id));
+  const customOnly = existing.filter(rx => !serverIds.has(rx.id));
+  const merged = [...customOnly, ...syncedServer];
+  writeJson(Keys.prescriptions, merged);
+  storage.set(Keys.prescriptionsSeeded, true);
+  notifyPrescriptionsListeners(merged);
+  return merged;
 }

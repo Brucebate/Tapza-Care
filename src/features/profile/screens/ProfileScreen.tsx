@@ -5,6 +5,7 @@ import {
   Globe,
   RotateCcw,
   SlidersHorizontal,
+  Sparkles,
   Trash2,
   UserX,
   WifiOff,
@@ -21,6 +22,7 @@ import {
   resetMockNetworkConfig,
   setEmptyDoctors,
   setFailFetch,
+  setFestivalMode,
   setLatencyMode,
   subscribeMockNetworkConfig,
 } from '../../../shared/services/mockNetworkConfig';
@@ -243,6 +245,37 @@ export function ProfileScreen({ navigation }: Props) {
             accessibilityLabel={t('resilience.simEmptyDoctorsLabel')}
             value={simConfig.emptyDoctors}
             onValueChange={val => setEmptyDoctors(val)}
+          />
+        </View>
+
+        <View
+          style={[
+            styles.switchRow,
+            simConfig.festivalMode && styles.switchRowActive,
+          ]}
+        >
+          <View
+            style={[
+              styles.switchIconBox,
+              simConfig.festivalMode && styles.switchIconBoxActive,
+            ]}
+          >
+            <Sparkles
+              size={normalize(16)}
+              color={
+                simConfig.festivalMode ? Colors.accent : Colors.textSecondary
+              }
+            />
+          </View>
+          <Text style={styles.switchLabel}>
+            {t('resilience.simFestivalLabel')}
+          </Text>
+          <AnimatedToggleSwitch
+            testID="sim-festival-switch"
+            accessibilityLabel={t('resilience.simFestivalLabel')}
+            activeColor={Colors.accent}
+            value={simConfig.festivalMode}
+            onValueChange={val => setFestivalMode(val)}
           />
         </View>
 

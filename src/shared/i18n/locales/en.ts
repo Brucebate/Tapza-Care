@@ -176,6 +176,9 @@ export const en = {
       syncPending: 'Confirming with clinic...',
       syncConfirmed: 'Confirmed · Ref #{{ref}}',
       syncFailed: 'Confirmation delayed · Tap retry',
+      slotTakenError:
+        'This slot was just booked (409 Conflict). Please pick another time slot.',
+      pickAnotherSlotCta: 'Pick another slot',
       retrySyncCta: 'Retry sync',
       viewBookingsCta: 'View bookings',
       doneCta: 'Done',
@@ -304,6 +307,7 @@ export const en = {
     simSlowLabel: 'Slow network (2.2s latency)',
     simFailLabel: 'Fail config & API fetches',
     simEmptyDoctorsLabel: 'Simulate empty doctors list',
+    simFestivalLabel: 'Festival theme (/config)',
     simClearCacheCta: 'Clear cached config',
     simCacheCleared: 'Cached config cleared · Open Home to see cold-start skeleton',
     simResetCta: 'Reset switches',
@@ -481,6 +485,8 @@ export type TranslationSchema = {
       syncPending: string;
       syncConfirmed: string;
       syncFailed: string;
+      slotTakenError: string;
+      pickAnotherSlotCta: string;
       retrySyncCta: string;
       viewBookingsCta: string;
       doneCta: string;
@@ -602,6 +608,7 @@ export type TranslationSchema = {
     simSlowLabel: string;
     simFailLabel: string;
     simEmptyDoctorsLabel: string;
+    simFestivalLabel: string;
     simClearCacheCta: string;
     simCacheCleared: string;
     simResetCta: string;
