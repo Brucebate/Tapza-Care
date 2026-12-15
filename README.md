@@ -6,6 +6,22 @@ Patients can discover doctors and care packages in Hyderabad clinics, pick dates
 
 ---
 
+## Try the Android APK (GitHub Release)
+
+Reviewers can install the signed release build directly without setting up React Native or Android Studio:
+
+1. Open **[GitHub Releases](https://github.com/Brucebate/Tapza-Care/releases)** (or jump to **[Latest Release](https://github.com/Brucebate/Tapza-Care/releases/latest)**).
+2. Expand **Assets** and download **`TapzaCare.apk`** (~96 MB).
+3. Install on an Android device or emulator:
+   - **On device:** Open the downloaded `.apk` and allow *"Install unknown apps"* if prompted.
+   - **Via ADB (PowerShell):**
+     ```powershell
+     adb install -r path\to\TapzaCare.apk
+     ```
+4. **Explore runtime features in-app:** Open the **Profile** tab → **Mock Network & Resilience** to toggle **Festival theme (`/config`)** (live Diwali UI), **Slow network**, **Fail config & API fetches**, **Force booking sync failure**, and **Simulate empty doctors list**.
+
+---
+
 ## Demo Video & Screenshots
 
 ### App Walkthrough Video
@@ -25,14 +41,15 @@ Patients can discover doctors and care packages in Hyderabad clinics, pick dates
 ---
 
 ## Table of Contents
-1. [Demo Video & Screenshots](#demo-video--screenshots)
-2. [How to Run](#how-to-run)
-3. [Testing Mock Resilience & Runtime Config In-App](#testing-mock-resilience--runtime-config-in-app)
-4. [Folder Structure & Why](#folder-structure--why)
-5. [Architectural Decisions](#architectural-decisions)
-6. [Runtime Config Architecture (`GET /config`)](#runtime-config-architecture-get-config)
-7. [What We Cut & Why (Remaining Scope)](#what-we-cut--why-remaining-scope)
-8. [Honest Time Spent](#honest-time-spent)
+1. [Try the Android APK (GitHub Release)](#try-the-android-apk-github-release)
+2. [Demo Video & Screenshots](#demo-video--screenshots)
+3. [How to Run](#how-to-run)
+4. [Testing Mock Resilience & Runtime Config In-App](#testing-mock-resilience--runtime-config-in-app)
+5. [Folder Structure & Why](#folder-structure--why)
+6. [Architectural Decisions](#architectural-decisions)
+7. [Runtime Config Architecture (`GET /config`)](#runtime-config-architecture-get-config)
+8. [What We Cut & Why (Remaining Scope)](#what-we-cut--why-remaining-scope)
+9. [Honest Time Spent](#honest-time-spent)
 
 ---
 
